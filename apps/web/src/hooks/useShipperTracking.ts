@@ -71,7 +71,7 @@ export function useShipperTracking(shipperId: number | null | undefined) {
       webSocketFactory: () => {
         const host = typeof window !== 'undefined' && window.location.hostname ? window.location.hostname : 'localhost';
         const url = typeof window !== 'undefined' && (window.location.protocol === 'https:' || host.includes('ngrok'))
-          ? 'https://unentwined-johanne-biasedly.ngrok-free.dev/ws'
+          ? 'https://carpool-penalty-dragster.ngrok-free.dev/ws'
           : `http://${host}:8080/ws`;
         return new SockJS(url);
       },

@@ -100,8 +100,8 @@ function VietQRPaymentCard({ order, paymentQr }) {
   const qrData = paymentQr || order.payment_qr || {};
 
   const bankName = qrData.bankName || 'MBBank';
-  const accountNumber = qrData.accountNumber || '025452790502';
-  const accountHolder = qrData.accountHolder || 'NGUYEN THAI AN';
+  const accountNumber = qrData.accountNumber || '0823787751';
+  const accountHolder = qrData.accountHolder || 'HOANG NGUYEN DUC MANH';
   const paymentDesc = qrData.paymentDescription || orderCode;
 
   const defaultQrUrl = qrData.qrUrl || `https://qr.sepay.vn/img?acc=${accountNumber}&bank=${bankName}&amount=${Number(totalAmount)}&des=${encodeURIComponent(paymentDesc)}`;

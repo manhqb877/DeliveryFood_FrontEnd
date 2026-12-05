@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useId, useRef } from 'react';
+import { useState, useEffect, useId, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
@@ -896,11 +896,11 @@ export default function CheckoutPage() {
                   <div className="flex flex-col items-center justify-center space-y-2">
                     <div className="p-3 bg-white rounded-2xl border-2 border-blue-500 shadow-md">
                       <img 
-                        src={`https://qr.sepay.vn/img?acc=025452790502&bank=MBBank&amount=${Number(successOrder.totalAmount || totalAmount)}&des=${encodeURIComponent(successOrder.orderCode)}`}
+                        src={`https://qr.sepay.vn/img?acc=0823787751&bank=MBBank&amount=${Number(successOrder.totalAmount || totalAmount)}&des=${encodeURIComponent(successOrder.orderCode)}`}
                         alt="VietQR SePay"
                         className="w-52 h-52 object-contain"
                         onError={(e) => {
-                          e.currentTarget.src = `https://img.vietqr.io/image/MB-025452790502-compact2.png?amount=${Number(successOrder.totalAmount || totalAmount)}&addInfo=${encodeURIComponent(successOrder.orderCode)}&accountName=NGUYEN%20THAI%20AN`;
+                          e.currentTarget.src = `https://img.vietqr.io/image/MB-0823787751-compact2.png?amount=${Number(successOrder.totalAmount || totalAmount)}&addInfo=${encodeURIComponent(successOrder.orderCode)}&accountName=HOANG%20NGUYEN%20DUC%20MANH`;
                         }}
                       />
                     </div>
@@ -926,10 +926,10 @@ export default function CheckoutPage() {
                     <div className="p-2.5 bg-white rounded-xl border border-slate-200 flex justify-between items-center">
                       <div>
                         <span className="text-[10px] text-slate-400 block font-semibold">SỐ TÀI KHOẢN</span>
-                        <span className="font-mono font-black text-slate-900 text-sm">025452790502</span>
+                        <span className="font-mono font-black text-slate-900 text-sm">0823787751</span>
                       </div>
                       <button 
-                        onClick={() => handleCopy('025452790502', 'acc')}
+                        onClick={() => handleCopy('0823787751', 'acc')}
                         className="p-1.5 hover:bg-slate-100 rounded-lg text-blue-600 font-bold flex items-center gap-1 cursor-pointer text-[11px]"
                       >
                         <DocumentDuplicateIcon className="w-4 h-4" />
@@ -940,10 +940,10 @@ export default function CheckoutPage() {
                     <div className="p-2.5 bg-white rounded-xl border border-slate-200 flex justify-between items-center">
                       <div>
                         <span className="text-[10px] text-slate-400 block font-semibold">CHỦ TÀI KHOẢN</span>
-                        <span className="font-bold text-slate-900 text-xs uppercase">NGUYEN THAI AN</span>
+                        <span className="font-bold text-slate-900 text-xs uppercase">HOANG NGUYEN DUC MANH</span>
                       </div>
                       <button 
-                        onClick={() => handleCopy('NGUYEN THAI AN', 'name')}
+                        onClick={() => handleCopy('HOANG NGUYEN DUC MANH', 'name')}
                         className="p-1.5 hover:bg-slate-100 rounded-lg text-blue-600 font-bold flex items-center gap-1 cursor-pointer text-[11px]"
                       >
                         <DocumentDuplicateIcon className="w-4 h-4" />
