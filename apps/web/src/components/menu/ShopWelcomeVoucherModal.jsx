@@ -1,4 +1,5 @@
 'use client';
+import { API_BASE } from '@/lib/config';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -41,7 +42,7 @@ export default function ShopWelcomeVoucherModal({ shopId, shopName }) {
     const fetchShopVouchers = async () => {
       setLoading(true);
       try {
-        const res = await fetch(`http://localhost:8080/api/v1/promotions/shop/${shopId}/active`);
+        const res = await fetch(`${API_BASE}/promotions/shop/${shopId}/active`);
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data) && data.length > 0) {
@@ -67,7 +68,7 @@ export default function ShopWelcomeVoucherModal({ shopId, shopName }) {
 
     const fetchUserClaimed = async () => {
       try {
-        const res = await fetch(`http://localhost:8080/api/v1/promotions/user/claimed?userId=${user.id}&shopId=${shopId}`);
+        const res = await fetch(`${API_BASE}/promotions/user/claimed?userId=${user.id}&shopId=${shopId}`);
         if (res.ok) {
           const codes = await res.json();
           if (Array.isArray(codes)) {
@@ -97,7 +98,7 @@ export default function ShopWelcomeVoucherModal({ shopId, shopName }) {
 
     try {
       const token = typeof window !== 'undefined' ? localStorage.getItem('fooddelivery_access_token') : null;
-      const res = await fetch(`http://localhost:8080/api/v1/promotions/${promo.id}/claim?userId=${user.id}`, {
+      const res = await fetch(`${API_BASE}/promotions/${promo.id}/claim?userId=${user.id}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

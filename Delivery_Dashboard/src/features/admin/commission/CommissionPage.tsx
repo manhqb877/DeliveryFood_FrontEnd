@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { dbService } from "@/api/client";
 import { CommissionConfig, ShopProfile, Order } from "@/api/mockData";
 import { Modal } from "@/components/ui/Modal";
+import { DeliveryFeeSettings } from "./DeliveryFeeSettings";
 import { 
   Percent, 
   Plus, 
@@ -22,7 +23,7 @@ import {
 } from "lucide-react";
 
 export function CommissionPage() {
-  const [activeTab, setActiveTab] = useState<"configs" | "shop_revenue">("configs");
+  const [activeTab, setActiveTab] = useState<"configs" | "shop_revenue" | "delivery_fee">("configs");
 
   const [configs, setConfigs] = useState<CommissionConfig[]>([]);
   const [shops, setShops] = useState<ShopProfile[]>([]);
@@ -325,7 +326,21 @@ export function CommissionPage() {
             Tháng này
           </span>
         </button>
+
+        <button
+          onClick={() => setActiveTab("delivery_fee")}
+          className={`flex items-center gap-2 pb-3 px-3 text-sm font-bold border-b-2 transition-colors cursor-pointer ${
+            activeTab === "delivery_fee"
+              ? "border-blue-600 text-blue-600"
+              : "border-transparent text-slate-500 hover:text-slate-800"
+          }`}
+        >
+          <TrendingUp className="w-4 h-4" />
+          <span>Phí ship & Phí dùng app Shipper</span>
+        </button>
       </div>
+
+      {activeTab === "delivery_fee" && <DeliveryFeeSettings />}
 
       {/* ======================================================== */}
       {/* TAB 1: CẤU HÌNH HOA HỒNG                                */}

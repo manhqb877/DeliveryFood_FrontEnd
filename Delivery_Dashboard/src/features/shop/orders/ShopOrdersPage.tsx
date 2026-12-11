@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { dbService } from '@/api/client';
+import { dbService, GATEWAY_URL } from '@/api/client';
 import { Order } from '@/api/mockData';
 import { ShipperTrackingMap } from '../../../components/ShipperTrackingMap';
 import { Badge } from '@/components/ui/Badge';
@@ -160,6 +160,9 @@ function OrderCard({ order, onConfirm, onReady, onHandover, onReject, onViewDeta
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-bold text-[11px] border border-emerald-300 w-full justify-center shadow-2xs">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>💳 ĐÃ THANH TOÁN (NGÂN HÀNG)</span>
+              {order.escrow_status === 'HELD' && <span className="font-semibold text-amber-700">· Sàn tạm giữ</span>}
+              {order.escrow_status === 'RELEASED' && <span className="font-semibold text-emerald-700">· Đã giải ngân</span>}
+              {order.escrow_status === 'REFUND' && <span className="font-semibold text-red-700">· Chờ hoàn tiền</span>}
             </div>
           ) : (
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 font-bold text-[11px] border border-blue-300 w-full justify-center shadow-2xs">
@@ -394,7 +397,7 @@ export function ShopOrdersPage() {
   // Fetch delivery data when detailOrder changes
   useEffect(() => {
     if (detailOrder && ['PREPARING', 'READY_FOR_PICKUP', 'ASSIGNED', 'DELIVERING'].includes(detailOrder.order_status)) {
-      fetch(`http://localhost:8080/api/v1/tracking/deliveries/order/${detailOrder.id}`)
+      fetch(`${GATEWAY_URL}/api/v1/tracking/deliveries/order/${detailOrder.id}`)
         .then(res => {
           if (res.ok) return res.json();
           return null;
@@ -417,6 +420,22 @@ export function ShopOrdersPage() {
     reason?: string,
     targetTab?: 'NEW' | 'PREPARING' | 'READY' | 'HISTORY'
   ) => {
+    // Chỉ cho bàn giao khi đã có shipper nhận đơn — tránh đơn "DELIVERING" mà không có shipper
+    // (đơn sẽ biến mất khỏi danh sách chờ lấy của app Shipper)
+    if (nextStatus === 'DELIVERING') {
+      try {
+        const res = await fetch(`${GATEWAY_URL}/api/v1/tracking/deliveries/order/${orderId}`);
+        const json = res.ok ? await res.json() : null;
+        const delivery = json?.data || json;
+        if (!delivery?.shipperId) {
+          showToast('⚠ Chưa có Shipper nhận đơn này. Vui lòng chờ Shipper nhận đơn rồi mới bàn giao.');
+          return;
+        }
+      } catch {
+        showToast('⚠ Không kiểm tra được Shipper của đơn. Vui lòng thử lại.');
+        return;
+      }
+    }
     setTransitioning(orderId);
     await new Promise(r => setTimeout(r, 300)); // brief visual transition
     try {

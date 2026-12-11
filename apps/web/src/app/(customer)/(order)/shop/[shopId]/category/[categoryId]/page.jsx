@@ -1,4 +1,5 @@
 'use client';
+import { API_BASE } from '@/lib/config';
 
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -20,7 +21,7 @@ export default function CategoryPage() {
 
     const fetchShopDetails = async () => {
       try {
-        const response = await fetch(`http://localhost:8080/api/v1/core/shops/${shopId}/details`, { cache: 'no-store' });
+        const response = await fetch(`${API_BASE}/core/shops/${shopId}/details`, { cache: 'no-store' });
         const data = await response.json();
 
         if (!response.ok || data.error || !data.categories) {

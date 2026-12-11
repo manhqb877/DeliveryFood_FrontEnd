@@ -218,6 +218,8 @@ export interface Order {
   promotion_id?: number;
   payment_method: 'COD' | 'ONLINE' | 'WALLET';
   payment_status: 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED' | 'COD_PENDING';
+  escrow_status?: 'HELD' | 'RELEASED' | 'REFUND' | 'NONE'; // Tiền online sàn đang tạm giữ / đã giải ngân
+  distance_km?: number | null;
   order_status: 'PLACED' | 'CONFIRMED' | 'PREPARING' | 'READY_FOR_PICKUP' | 'ASSIGNED' | 'PICKED_UP' | 'DELIVERING' | 'DELIVERED' | 'COMPLETED' | 'CANCELLED';
   cancel_reason?: string;
   cancelled_by?: 'CUSTOMER' | 'GUEST' | 'SHOP' | 'SYSTEM' | 'ADMIN';

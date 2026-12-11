@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/app/AuthGuard';
-import { dbService, api, API_HOST } from '@/api/client';
+import { dbService, api, API_HOST, GATEWAY_URL } from '@/api/client';
 import { ShopProfile } from '@/api/mockData';
 import { Client } from '@stomp/stompjs';
 // @ts-ignore
@@ -96,7 +96,7 @@ export function ShopLayout() {
     if (!shop?.id) return;
 
     const client = new Client({
-      webSocketFactory: () => new SockJS(`http://${API_HOST}:8086/ws-chat`),
+      webSocketFactory: () => new SockJS(`${GATEWAY_URL}/ws-chat`),
       reconnectDelay: 4000,
       heartbeatIncoming: 4000,
       heartbeatOutgoing: 4000,

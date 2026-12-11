@@ -1,11 +1,12 @@
 'use client';
+import { API_BASE } from '@/lib/config';
 
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
 
 const CartContext = createContext(null);
 
-const CART_API = 'http://localhost:8080/api/v1/carts';
+const CART_API = `${API_BASE}/carts`;
 const GUEST_SESSION_KEY = 'befood_guest_session_id';
 
 function getStoredGuestSessionId() {
@@ -75,7 +76,7 @@ export function CartProvider({ children }) {
             const hydratedItems = await Promise.all(
               (cart.items || []).map(async (item) => {
                 try {
-                  const itemRes = await fetch(`http://localhost:8080/api/v1/core/items/${item.itemId}`);
+                  const itemRes = await fetch(`${API_BASE}/core/items/${item.itemId}`);
                   if (itemRes.ok) {
                     const itemData = await itemRes.json();
                     return { ...item, imageUrl: itemData.imageUrl || null };
@@ -92,7 +93,7 @@ export function CartProvider({ children }) {
         setCarts(hydratedCarts);
       }
     } catch (e) {
-      console.error('Fetch carts error:', e);
+      console.warn('[Cart] Không tải được giỏ hàng (backend chưa sẵn sàng?):', e?.message || e);
     }
   }, [userId, guestSessionId]);
 

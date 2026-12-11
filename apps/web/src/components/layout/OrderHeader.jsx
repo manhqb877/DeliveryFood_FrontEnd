@@ -1,4 +1,5 @@
 'use client';
+import { API_BASE } from '@/lib/config';
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
@@ -85,7 +86,6 @@ export default function OrderHeader() {
 
     const controller = new AbortController();
     const timer = setTimeout(async () => {
-      const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
       try {
         let res;
         try {
@@ -94,7 +94,7 @@ export default function OrderHeader() {
             headers: { "ngrok-skip-browser-warning": "true" }
           });
           if (!res.ok && !API_BASE.includes("localhost:8080")) {
-            res = await fetch(`http://localhost:8080/api/v1/core/items/search?keyword=${encodeURIComponent(trimmed)}`, {
+            res = await fetch(`${API_BASE}/core/items/search?keyword=${encodeURIComponent(trimmed)}`, {
               signal: controller.signal
             });
           }
@@ -102,7 +102,7 @@ export default function OrderHeader() {
           if (fetchErr.name === "AbortError") throw fetchErr;
           if (!API_BASE.includes("localhost:8080")) {
             try {
-              res = await fetch(`http://localhost:8080/api/v1/core/items/search?keyword=${encodeURIComponent(trimmed)}`, {
+              res = await fetch(`${API_BASE}/core/items/search?keyword=${encodeURIComponent(trimmed)}`, {
                 signal: controller.signal
               });
             } catch (fallbackErr) {

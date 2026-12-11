@@ -1,4 +1,5 @@
 'use client';
+import { API_BASE } from '@/lib/config';
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -36,7 +37,6 @@ export default function ProductDetailPage() {
 
   useEffect(() => {
     if (!id) return;
-    const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
 
     // Helper fetch có cơ chế an toàn: nếu API_BASE gặp lỗi mạng (TypeError: Failed to fetch) hoặc HTTP error thì fallback về localhost:8080
     const fetchWithFallback = async (endpoint, options = {}) => {
@@ -50,14 +50,14 @@ export default function ProductDetailPage() {
         });
         if (res.ok) return res;
         if (!API_BASE.includes('localhost:8080')) {
-          return await fetch(`http://localhost:8080/api/v1${endpoint}`, options);
+          return await fetch(`${API_BASE}${endpoint}`, options);
         }
         return res;
       } catch (err) {
         // Bắt ngoại lệ mạng (Failed to fetch khi tunnel ngrok chết hoặc CORS bị chặn)
         if (!API_BASE.includes('localhost:8080')) {
           try {
-            return await fetch(`http://localhost:8080/api/v1${endpoint}`, options);
+            return await fetch(`${API_BASE}${endpoint}`, options);
           } catch (fallbackErr) {
             throw err;
           }

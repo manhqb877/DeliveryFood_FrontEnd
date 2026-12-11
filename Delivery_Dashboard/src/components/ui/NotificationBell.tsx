@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Bell, CheckCheck, ShoppingBag, AlertCircle, Info, ExternalLink } from 'lucide-react';
-import { API_HOST } from '@/api/client';
+import { API_HOST, GATEWAY_URL } from '@/api/client';
 import { useToast } from './Toast';
 import { Client } from '@stomp/stompjs';
 // @ts-ignore
@@ -38,7 +38,7 @@ export function NotificationBell({ recipientId, role, onNavigateToOrder, classNa
   const [loading, setLoading] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const getApiBase = () => `http://${API_HOST}:8080/api/v1`;
+  const getApiBase = () => `${GATEWAY_URL}/api/v1`;
 
   // Fetch unread count
   const fetchUnreadCount = async () => {
@@ -141,7 +141,7 @@ export function NotificationBell({ recipientId, role, onNavigateToOrder, classNa
   useEffect(() => {
     if (!recipientId) return;
 
-    const wsUrl = `http://${API_HOST}:8080/ws-chat`;
+    const wsUrl = `${GATEWAY_URL}/ws-chat`;
     const client = new Client({
       webSocketFactory: () => new SockJS(wsUrl),
       reconnectDelay: 4000,

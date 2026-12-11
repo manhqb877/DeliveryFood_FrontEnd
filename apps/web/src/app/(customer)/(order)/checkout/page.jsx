@@ -1,4 +1,5 @@
 'use client';
+import { API_BASE } from '@/lib/config';
 
 import { useState, useEffect, useId, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
@@ -24,7 +25,7 @@ import {
   ArrowPathIcon
 } from '@heroicons/react/24/outline';
 
-const API = 'http://localhost:8080/api/v1';
+const API = `${API_BASE}`;
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -173,9 +174,32 @@ export default function CheckoutPage() {
   })));
 
   const subtotal = allCheckoutItems.reduce((sum, item) => sum + Number(item.totalPrice || (item.unitPrice * item.quantity) || 0), 0) || 0;
-  const deliveryFee = subtotal > 0 ? 15000 : 0;
-
   const shopIds = Array.from(new Set(activeCarts.map(c => c.shopId).filter(Boolean)));
+
+  // Phí ship theo quãng đường thật — backend tính (Vietmap), web chỉ hiển thị báo giá
+  const [feeQuote, setFeeQuote] = useState(null);
+  const [feeLoading, setFeeLoading] = useState(false);
+  const shopIdsKey = shopIds.join(',');
+  useEffect(() => {
+    if (!shopIds.length) { setFeeQuote(null); return; }
+    const t = setTimeout(async () => {
+      setFeeLoading(true);
+      try {
+        const qs = new URLSearchParams({ shopId: String(shopIds[0]) });
+        if (shopIds[1]) qs.set('shop2Id', String(shopIds[1]));
+        if (deliveryLat && deliveryLng) { qs.set('lat', String(deliveryLat)); qs.set('lng', String(deliveryLng)); }
+        const res = await fetch(`${API}/orders/delivery-fee/quote?${qs}`);
+        if (res.ok) setFeeQuote(await res.json());
+      } catch (e) {
+        console.warn('[Checkout] Không lấy được báo giá phí ship:', e);
+      } finally {
+        setFeeLoading(false);
+      }
+    }, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shopIdsKey, deliveryLat, deliveryLng]);
+  const deliveryFee = subtotal > 0 ? Number(feeQuote?.deliveryFee ?? 16000) : 0;
 
   // Doanh thu tiền món tách biệt cho từng quán
   const shopSubtotals = useMemo(() => {
@@ -293,7 +317,7 @@ export default function CheckoutPage() {
     } else if (type === 'FIXED_AMOUNT' || promo.discountAmount) {
       disc = val;
     } else if (type === 'FREE_DELIVERY') {
-      disc = deliveryFee;
+      disc = Math.min(deliveryFee, val > 0 ? val : deliveryFee, maxCap > 0 ? maxCap : Infinity); // freeship có trần
     } else {
       disc = val;
     }
@@ -312,7 +336,9 @@ export default function CheckoutPage() {
 
     let disc = 0;
     if (type === 'FREE_DELIVERY') {
-      disc = currentDeliveryFee;
+      // Freeship có trần: giảm tối đa discountValue (vd CHUNGCU15K = 15.000đ), không phải toàn bộ phí ship
+      const cap = val > 0 ? val : (maxCap > 0 ? maxCap : currentDeliveryFee);
+      disc = Math.min(currentDeliveryFee, cap, maxCap > 0 ? maxCap : Infinity);
     } else if (type === 'PERCENT' || type === 'PERCENTAGE' || promo.discountPercent) {
       const pct = Number(promo.discountValue ?? promo.discountPercent ?? 0);
       disc = (currentSubtotal * pct) / 100;
@@ -562,16 +588,18 @@ export default function CheckoutPage() {
     .then(res => res.json())
     .then(data => {
       if (data.valid) {
+        // /promotions/validate chỉ trả về số tiền giảm đã tính sẵn (discountAmount),
+        // nên dùng nó như một khoản giảm cố định thay vì tự tính lại từ discountValue.
         const customPromoObj = {
           code,
-          promoType: data.promoType,
-          discountValue: data.discountValue,
-          maxDiscountAmount: data.maxDiscountAmount,
-          minOrderValue: data.minOrderValue,
+          promoType: 'FIXED_AMOUNT',
+          discountValue: Number(data.discountAmount || 0),
+          minOrderValue: 0,
         };
 
         if (data.scope === 'SHOP') {
-          setSelectedShopPromo(customPromoObj);
+          const sId = cartToOrder.shopId;
+          setSelectedShopPromos(prev => ({ ...prev, [sId]: { ...customPromoObj, shopId: sId } }));
         } else {
           setSelectedPlatformPromo(customPromoObj);
         }
@@ -752,8 +780,10 @@ export default function CheckoutPage() {
         
         // Nếu chọn thanh toán Online qua VietQR/SePay, gọi khởi tạo transaction ở payment-service
         if (paymentMethod === 'ONLINE') {
+          // Không await: ảnh QR chỉ phụ thuộc orderCode + amount nên hiện ngay,
+          // việc khởi tạo transaction chạy nền (trước đây chờ call này làm QR hiện chậm)
           try {
-            await fetch(`${API}/payments/sepay/qr`, {
+            fetch(`${API}/payments/sepay/qr`, {
               method: 'POST',
               headers: { 
                 'Content-Type': 'application/json',
@@ -767,7 +797,7 @@ export default function CheckoutPage() {
                 amount: created.totalAmount,
                 userId: created.userId || userId
               })
-            });
+            }).catch((qrErr) => console.warn('SePay transaction init warning:', qrErr));
           } catch (qrErr) {
             console.warn('SePay transaction init warning:', qrErr);
           }
@@ -1390,7 +1420,7 @@ export default function CheckoutPage() {
                     {(selectedShopPromo || selectedPlatformPromo) && (
                       <button 
                         onClick={() => {
-                          setSelectedShopPromo(null);
+                          setSelectedShopPromos({});
                           setSelectedPlatformPromo(null);
                           setPromoMessage(null);
                         }} 
@@ -1515,7 +1545,7 @@ export default function CheckoutPage() {
                                 const discountLabel = promo.promoType === 'PERCENT'
                                   ? `Giảm ${promo.discountValue}%`
                                   : promo.promoType === 'FREE_DELIVERY'
-                                  ? 'Freeship'
+                                  ? (Number(promo.discountValue) > 0 ? `Freeship tối đa ${Number(promo.discountValue).toLocaleString('vi-VN')}đ` : 'Freeship')
                                   : `Giảm ${Number(promo.discountValue).toLocaleString('vi-VN')}đ`;
 
                                 return (
@@ -1711,9 +1741,27 @@ export default function CheckoutPage() {
                     </div>
 
                     <div className="flex justify-between items-center">
-                      <span>Phí giao hàng:</span>
-                      <span className="font-semibold text-slate-900">{deliveryFee.toLocaleString('vi-VN')} đ</span>
+                      <span>
+                        Phí giao hàng
+                        {feeQuote?.distanceKm != null && (
+                          <span className="text-slate-400 font-normal"> ({Number(feeQuote.distanceKm).toLocaleString('vi-VN')} km)</span>
+                        )}:
+                      </span>
+                      <span className="font-semibold text-slate-900">
+                        {feeLoading ? 'Đang tính…' : `${deliveryFee.toLocaleString('vi-VN')} đ`}
+                      </span>
                     </div>
+                    {feeQuote?.breakdown?.length > 0 && (
+                      <div className="text-[11px] text-slate-400 -mt-1 leading-relaxed">
+                        {feeQuote.breakdown.join(' · ')}
+                        {feeQuote.distanceKm == null && ' · Chọn địa chỉ giao để tính phí theo km'}
+                      </div>
+                    )}
+                    {feeQuote?.outOfRange && (
+                      <div className="text-xs font-semibold text-red-600">
+                        ⚠ Địa chỉ cách quán {feeQuote.distanceKm} km, vượt phạm vi giao tối đa {Number(feeQuote.maxDistanceKm)} km.
+                      </div>
+                    )}
 
                     {/* Shop Discount Breakdown */}
                     {shopDiscount > 0 && (

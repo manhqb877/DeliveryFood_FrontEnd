@@ -1,4 +1,5 @@
 'use client';
+import { GATEWAY_URL, API_BASE } from '@/lib/config';
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/context/AuthContext';
@@ -16,9 +17,8 @@ import {
   CheckCheck
 } from 'lucide-react';
 
-const API_BASE = 'http://localhost:8080/api/v1';
-const FALLBACK_API_BASE = 'http://localhost:8086';
-const WS_URL = 'http://localhost:8086/ws-chat';
+const FALLBACK_API_BASE = `${GATEWAY_URL}`;
+const WS_URL = `${GATEWAY_URL}/ws-chat`;
 const DEFAULT_SHOP_ICON = 'https://cdn-icons-png.flaticon.com/512/3081/3081559.png';
 
 async function safeFetch(url, options = {}) {

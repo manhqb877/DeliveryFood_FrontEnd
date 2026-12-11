@@ -1,3 +1,4 @@
+import { API_BASE } from '@/lib/config';
 import { useState, useEffect, useRef } from "react";
 import { Client } from "@stomp/stompjs";
 // @ts-ignore
@@ -31,11 +32,11 @@ export function useShipperTracking(shipperId: number | null | undefined) {
 
     const fetchCurrentLocation = async () => {
       try {
-        let res = await fetch(`http://localhost:8080/api/v1/tracking/shippers/${shipperId}/location`, {
+        let res = await fetch(`${API_BASE}/tracking/shippers/${shipperId}/location`, {
           headers: { "ngrok-skip-browser-warning": "true" }
         }).catch(() => null);
         if (!res || !res.ok) {
-          res = await fetch(`http://localhost:8084/tracking/shippers/${shipperId}/location`).catch(() => null);
+          res = await fetch(`${API_BASE}/tracking/shippers/${shipperId}/location`).catch(() => null);
         }
         if (res && res.ok && isMounted) {
           const data = await res.json();

@@ -1,9 +1,10 @@
+import { API_BASE } from '@/lib/config';
 /**
  * API Client configured for Spring Cloud API Gateway (port 8080)
- * Base URL: /api/v1 (e.g. http://localhost:8080/api/v1)
+ * Base URL: /api/v1 (e.g. ${API_BASE})
  */
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+const API_BASE_URL = API_BASE;
 
 export const TOKEN_KEYS = {
   ACCESS_TOKEN: 'fooddelivery_access_token',

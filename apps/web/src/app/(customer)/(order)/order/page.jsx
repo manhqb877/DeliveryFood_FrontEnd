@@ -1,4 +1,5 @@
 'use client';
+import { API_BASE } from '@/lib/config';
 
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -42,9 +43,9 @@ function OrderContent() {
     const fetchShops = async () => {
       setLoading(true);
       setErrorMsg('');
-      const configuredUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+      const configuredUrl = API_BASE;
       const apiUrl = (typeof window !== 'undefined' && window.location.hostname === 'localhost' && configuredUrl.includes('ngrok'))
-        ? 'http://localhost:8080/api/v1'
+        ? `${API_BASE}`
         : configuredUrl;
 
       try {
@@ -59,7 +60,7 @@ function OrderContent() {
           });
         } catch (fetchErr) {
           if (!apiUrl.includes('localhost:8080')) {
-            response = await fetch('http://localhost:8080/api/v1/core/shops', {
+            response = await fetch(`${API_BASE}/core/shops`, {
               cache: 'no-store',
               headers: { 'Accept': 'application/json' },
             });
@@ -116,9 +117,9 @@ function OrderContent() {
       setErrorMsg('');
       setShopDetails(null);
       try {
-        const configuredUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+        const configuredUrl = API_BASE;
         const apiUrl = (typeof window !== 'undefined' && window.location.hostname === 'localhost' && configuredUrl.includes('ngrok'))
-          ? 'http://localhost:8080/api/v1'
+          ? `${API_BASE}`
           : configuredUrl;
 
         let response;
@@ -132,7 +133,7 @@ function OrderContent() {
           });
         } catch (fetchErr) {
           if (!apiUrl.includes('localhost:8080')) {
-            response = await fetch(`http://localhost:8080/api/v1/core/shops/${selectedShopId}/details`, {
+            response = await fetch(`${API_BASE}/core/shops/${selectedShopId}/details`, {
               cache: 'no-store',
               headers: { 'Accept': 'application/json' },
             });

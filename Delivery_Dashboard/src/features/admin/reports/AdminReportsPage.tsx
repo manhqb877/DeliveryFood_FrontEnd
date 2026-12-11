@@ -15,7 +15,7 @@ import {
   Building2,
   ChevronRight
 } from 'lucide-react';
-import { dbService } from '@/api/client';
+import { dbService, GATEWAY_URL } from '@/api/client';
 import { Order, ShopProfile, initialShops, initialOrders } from '@/api/mockData';
 import { Badge } from '@/components/ui/Badge';
 
@@ -49,7 +49,7 @@ export function AdminReportsPage() {
       const token = localStorage.getItem('hyperlocal_access_token');
       
       const [shopsRes, ordersRes] = await Promise.all([
-        fetch('http://localhost:8080/api/v1/auth/admin/shops', {
+        fetch(`${GATEWAY_URL}/api/v1/auth/admin/shops`, {
           headers: { 'Authorization': `Bearer ${token}` }
         }),
         dbService.getAllOrders(),

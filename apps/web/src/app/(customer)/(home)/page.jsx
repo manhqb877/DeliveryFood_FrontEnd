@@ -1,4 +1,5 @@
 'use client';
+import { API_BASE } from '@/lib/config';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
@@ -105,13 +106,13 @@ export default function CustomerHome() {
     // Fetch Shops
     const fetchShops = async () => {
       try {
-        const res = await fetch("http://localhost:8080/api/v1/core/shops");
+        const res = await fetch(`${API_BASE}/core/shops`);
         if (res.ok) {
           const list = await res.json();
           if (Array.isArray(list)) setShops(list);
         }
       } catch (err) {
-        console.error("Failed to fetch shops:", err);
+        console.warn("[Home] Không tải được danh sách quán (backend chưa sẵn sàng?):", err?.message || err);
       } finally {
         setLoadingShops(false);
       }
@@ -279,11 +280,34 @@ export default function CustomerHome() {
       {/* ── 1. HERO BANNER SLIDER ── */}
       <section className="w-full overflow-hidden bg-white">
         <div className="w-full h-[360px] md:h-[500px] lg:h-[650px] bg-[#f4f0eb] relative">
-          <img 
-            src="https://food.be.com.vn/placeholder-hero.webp?dpl=food-frontend-v2-1-0-428-production-0c12e565b511" 
-            alt="beFood Banner" 
-            className="w-full h-full object-cover" 
-          />
+          {/* Banner beFood tự thiết kế (không phụ thuộc ảnh bên ngoài) */}
+          <div
+            role="img"
+            aria-label="beFood Banner"
+            className="absolute inset-0 overflow-hidden bg-gradient-to-br from-[#FFF4D6] via-[#FFE08A] to-[#FFB800]"
+          >
+            <div className="absolute -top-24 -right-24 w-[420px] h-[420px] rounded-full bg-white/30" />
+            <div className="absolute bottom-[-140px] right-[18%] w-[360px] h-[360px] rounded-full bg-[#FF8A00]/20" />
+            <div className="absolute top-[12%] left-[42%] w-24 h-24 rounded-full bg-white/40 blur-sm" />
+
+            <div className="hidden md:flex absolute right-[6%] lg:right-[10%] top-1/2 -translate-y-1/2 flex-col items-end text-right max-w-[46%]">
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-1.5 text-sm font-bold text-[#B45309] shadow-sm">
+                🛵 Giao nhanh nội khu · Ghép đơn 2 quán
+              </span>
+              <h2 className="mt-5 text-4xl lg:text-6xl font-black leading-tight text-gray-900">
+                Đói là có <span className="text-white drop-shadow-[0_2px_0_rgba(180,83,9,0.6)]">beFood</span>
+              </h2>
+              <p className="mt-4 text-base lg:text-lg font-medium text-gray-800/80">
+                Hàng trăm món ngon quanh bạn, thanh toán VietQR chỉ trong vài giây.
+              </p>
+              <div className="mt-8 flex gap-4 text-5xl lg:text-7xl select-none" aria-hidden="true">
+                <span className="-rotate-6">🍜</span>
+                <span className="rotate-3">🍔</span>
+                <span className="-rotate-3">🧋</span>
+                <span className="rotate-6">🍱</span>
+              </div>
+            </div>
+          </div>
           
           {/* Floating Address Box */}
           <div 

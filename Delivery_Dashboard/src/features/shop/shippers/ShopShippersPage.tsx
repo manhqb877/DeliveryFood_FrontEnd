@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { dbService } from '@/api/client';
+import { dbService, GATEWAY_URL } from '@/api/client';
 import { ShipperProfile } from '@/api/mockData';
 import { User, Phone, Star, Bike, CreditCard, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
@@ -311,7 +311,7 @@ function ShipperRemittancesList({ shopId, shipperId }: { shopId: number, shipper
                 <button 
                   onClick={async () => {
                     if(confirm('Xác nhận Shipper đã nộp tiền COD cho đơn này?')) {
-                      await fetch(`http://localhost:8080/api/v1/remittances/${r.id}/complete`, { method: 'POST' });
+                      await fetch(`${GATEWAY_URL}/api/v1/remittances/${r.id}/complete`, { method: 'POST' });
                       // Reload
                       window.location.reload();
                     }
@@ -338,7 +338,7 @@ function ShipperDeliveredOrdersList({ shopId, shipperId }: { shopId: number, shi
     setLoading(true);
     Promise.all([
       dbService.getOrders({ shop_id: shopId }),
-      fetch(`http://localhost:8080/api/v1/tracking/shippers/${shipperId}/history`).then(res => res.json())
+      fetch(`${GATEWAY_URL}/api/v1/tracking/shippers/${shipperId}/history`).then(res => res.json())
     ]).then(([shopOrders, shipperHistory]) => {
       if (!Array.isArray(shipperHistory)) shipperHistory = [];
       const historyOrderIds = new Set(shipperHistory.map((h: any) => h.orderId));

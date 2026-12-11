@@ -1,4 +1,5 @@
 'use client';
+import { API_BASE } from '@/lib/config';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -20,7 +21,7 @@ import {
 import Link from 'next/link';
 import AccountSidebarLayout from '@/components/layout/AccountSidebarLayout';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+const API = API_BASE;
 
 const STATUS_TABS = [
   { key: 'ALL', label: 'Tất cả' },

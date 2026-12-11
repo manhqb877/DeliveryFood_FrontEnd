@@ -72,6 +72,14 @@ export const API_HOST = (typeof window !== 'undefined' && (window.location.hostn
   ? 'localhost'
   : (import.meta.env.VITE_API_IP || (typeof window !== 'undefined' && window.location.hostname ? window.location.hostname : 'localhost'));
 
+/**
+ * URL gốc của API Gateway — MỌI request (REST, SockJS ws-chat, tracking /ws) đều đi qua đây.
+ *  - Deploy: đặt VITE_API_URL=https://api.ten-mien.com (không có dấu / cuối) trong .env / biến môi trường build.
+ *  - Local: không đặt gì → http://<API_HOST>:8080
+ */
+export const GATEWAY_URL: string = String(import.meta.env.VITE_API_URL || `http://${API_HOST}:8080`).replace(/\/+$/, '');
+export const API_BASE = `${GATEWAY_URL}/api/v1`;
+
 
 function getStored<T>(key: string, defaultVal: T): T {
   try {
@@ -216,7 +224,7 @@ export const dbService = {
       if (params?.status && params.status !== 'ALL') queryParams.append('status', params.status);
 
       const qs = queryParams.toString() ? `?${queryParams.toString()}` : '';
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/auth/admin/users${qs}`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/auth/admin/users${qs}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -253,7 +261,7 @@ export const dbService = {
   updateUserStatus: async (userId: number, status: User['status']) => {
     try {
       const token = localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token');
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/auth/admin/users/${userId}/status?status=${status}`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/auth/admin/users/${userId}/status?status=${status}`, {
         method: 'PUT',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -272,7 +280,7 @@ export const dbService = {
   resetUserPassword: async (userId: number, newPassword: string) => {
     try {
       const token = localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token');
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/auth/admin/users/${userId}/reset-password`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/auth/admin/users/${userId}/reset-password`, {
         method: 'PUT',
         headers: { 
           'Authorization': `Bearer ${token}`,
@@ -289,7 +297,7 @@ export const dbService = {
   getUserDetail: async (userId: number): Promise<any> => {
     try {
       const token = localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token');
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/auth/admin/users/${userId}`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/auth/admin/users/${userId}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -339,7 +347,7 @@ export const dbService = {
   updateUserDetails: async (userId: number, payload: any): Promise<any> => {
     try {
       const token = localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token');
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/auth/admin/users/${userId}`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/auth/admin/users/${userId}`, {
         method: 'PUT',
         headers: { 
           'Authorization': `Bearer ${token}`,
@@ -468,7 +476,7 @@ export const dbService = {
       // 1. Try /api/v1/auth/shops/me if valid token exists
       if (token) {
         try {
-          const res = await fetch(`http://${API_HOST}:8080/api/v1/auth/shops/me`, {
+          const res = await fetch(`${GATEWAY_URL}/api/v1/auth/shops/me`, {
             headers: { 'Authorization': `Bearer ${token}` }
           });
           if (res.status === 401) {
@@ -507,7 +515,7 @@ export const dbService = {
 
       // 2. Try fetching from /api/v1/core/shops and match by ownerId, id, or phone
       try {
-        const res = await fetch(`http://${API_HOST}:8080/api/v1/core/shops`);
+        const res = await fetch(`${GATEWAY_URL}/api/v1/core/shops`);
         if (res.ok) {
           const shopsList = await res.json();
           if (Array.isArray(shopsList) && shopsList.length > 0) {
@@ -588,7 +596,7 @@ export const dbService = {
       return (dbService as any)._cachedShops;
     }
     try {
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/core/shops`);
+      const res = await fetch(`${GATEWAY_URL}/api/v1/core/shops`);
       if (res.ok) {
         const list = await res.json();
         if (Array.isArray(list) && list.length > 0) {
@@ -604,7 +612,7 @@ export const dbService = {
   },
   getShopById: async (id: number): Promise<ShopProfile> => {
     try {
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/core/shops/${id}/details`);
+      const res = await fetch(`${GATEWAY_URL}/api/v1/core/shops/${id}/details`);
       if (res.ok) {
         const data = await res.json();
         if (data) return mapBackendShopToProfile(data);
@@ -753,7 +761,7 @@ export const dbService = {
 
     // 1. Always update core.shops in Neon DB directly
     try {
-      await fetch(`http://${API_HOST}:8080/api/v1/core/shops/${shopId}`, {
+      await fetch(`${GATEWAY_URL}/api/v1/core/shops/${shopId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -775,7 +783,7 @@ export const dbService = {
     const token = getValidToken();
     if (token) {
       try {
-        const res = await fetch(`http://${API_HOST}:8080/api/v1/auth/shops/me`, {
+        const res = await fetch(`${GATEWAY_URL}/api/v1/auth/shops/me`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -822,7 +830,7 @@ export const dbService = {
 
     // 1. Update core.shops directly
     try {
-      await fetch(`http://${API_HOST}:8080/api/v1/core/shops/${shopId}/status?isOpen=${isOpen}`, {
+      await fetch(`${GATEWAY_URL}/api/v1/core/shops/${shopId}/status?isOpen=${isOpen}`, {
         method: 'PATCH',
       });
     } catch (e) {
@@ -833,7 +841,7 @@ export const dbService = {
     const token = getValidToken();
     if (token) {
       try {
-        const res = await fetch(`http://${API_HOST}:8080/api/v1/auth/shops/me/open?isOpen=${isOpen}`, {
+        const res = await fetch(`${GATEWAY_URL}/api/v1/auth/shops/me/open?isOpen=${isOpen}`, {
           method: 'PATCH',
           headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -860,7 +868,7 @@ export const dbService = {
 
     // 1. Update core.shops directly
     try {
-      await fetch(`http://${API_HOST}:8080/api/v1/core/shops/${shopId}/status?isAcceptingOrders=${isAcceptingOrders}`, {
+      await fetch(`${GATEWAY_URL}/api/v1/core/shops/${shopId}/status?isAcceptingOrders=${isAcceptingOrders}`, {
         method: 'PATCH',
       });
     } catch (e) {
@@ -871,7 +879,7 @@ export const dbService = {
     const token = getValidToken();
     if (token) {
       try {
-        const res = await fetch(`http://${API_HOST}:8080/api/v1/auth/shops/me/accepting?isAcceptingOrders=${isAcceptingOrders}`, {
+        const res = await fetch(`${GATEWAY_URL}/api/v1/auth/shops/me/accepting?isAcceptingOrders=${isAcceptingOrders}`, {
           method: 'PATCH',
           headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -900,7 +908,7 @@ export const dbService = {
     }
     try {
       const token = localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token');
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/auth/shippers`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/auth/shippers`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -919,7 +927,7 @@ export const dbService = {
   approveShipper: async (shipperId: number, approved: boolean, reason?: string) => {
     try {
       const token = localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token');
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/auth/shippers/${shipperId}/approve?approved=${approved}${reason ? `&reason=${encodeURIComponent(reason)}` : ''}`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/auth/shippers/${shipperId}/approve?approved=${approved}${reason ? `&reason=${encodeURIComponent(reason)}` : ''}`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -1008,7 +1016,7 @@ export const dbService = {
         return (dbService as any)._cachedCategories[targetShopId];
       }
 
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/core/categories/shop/${targetShopId}`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/core/categories/shop/${targetShopId}`, {
         cache: forceRefresh ? 'no-store' : 'default'
       });
       if (res.ok) {
@@ -1050,8 +1058,8 @@ export const dbService = {
     try {
       const isUpdate = !!category.id;
       const url = isUpdate 
-        ? `http://${API_HOST}:8080/api/v1/core/categories/${category.id}` 
-        : `http://${API_HOST}:8080/api/v1/core/categories`;
+        ? `${GATEWAY_URL}/api/v1/core/categories/${category.id}` 
+        : `${GATEWAY_URL}/api/v1/core/categories`;
       const method = isUpdate ? 'PUT' : 'POST';
 
       const token = getValidToken();
@@ -1102,7 +1110,7 @@ export const dbService = {
   },
   deleteCategory: async (id: number) => {
     try {
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/core/categories/${id}`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/core/categories/${id}`, {
         method: 'DELETE'
       });
       if (res.ok) {
@@ -1126,7 +1134,7 @@ export const dbService = {
         return (dbService as any)._cachedItems[targetShopId];
       }
 
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/core/shops/${targetShopId}/details`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/core/shops/${targetShopId}/details`, {
         cache: forceRefresh ? 'no-store' : 'default'
       });
       if (res.ok) {
@@ -1177,7 +1185,7 @@ export const dbService = {
     (dbService as any)._cachedItems = null;
     try { localStorage.removeItem('hyperlocal_cached_items'); } catch (_) {}
     try {
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/core/items/${itemId}`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/core/items/${itemId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus })
@@ -1198,7 +1206,7 @@ export const dbService = {
     (dbService as any)._cachedItems = null;
     try { localStorage.removeItem('hyperlocal_cached_items'); } catch (_) {}
     try {
-      const url = `http://${API_HOST}:8080/api/v1/core/items/${itemId}`;
+      const url = `${GATEWAY_URL}/api/v1/core/items/${itemId}`;
       await fetch(url, {
         method: "DELETE",
       });
@@ -1213,8 +1221,8 @@ export const dbService = {
     try {
       const isUpdate = !!item.id;
       const url = isUpdate 
-        ? `http://${API_HOST}:8080/api/v1/core/items/${item.id}`
-        : `http://${API_HOST}:8080/api/v1/core/items`;
+        ? `${GATEWAY_URL}/api/v1/core/items/${item.id}`
+        : `${GATEWAY_URL}/api/v1/core/items`;
       const method = isUpdate ? 'PUT' : 'POST';
 
       const res = await fetch(url, {
@@ -1313,7 +1321,7 @@ export const dbService = {
   // ITEM OPTIONS
   getItemOptions: async (itemId: number) => {
     try {
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/core/items/${itemId}/options`);
+      const res = await fetch(`${GATEWAY_URL}/api/v1/core/items/${itemId}/options`);
       if (res.ok) {
         const list = await res.json();
         return list.map((o: any) => ({
@@ -1336,7 +1344,7 @@ export const dbService = {
   },
   getSuggestedOptionsByCategory: async (categoryId: number) => {
     try {
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/core/items/category/${categoryId}/suggested-options`);
+      const res = await fetch(`${GATEWAY_URL}/api/v1/core/items/category/${categoryId}/suggested-options`);
       if (res.ok) {
         const body = await res.json();
         const arr = Array.isArray(body) ? body : (body?.data && Array.isArray(body.data) ? body.data : []);
@@ -1355,7 +1363,7 @@ export const dbService = {
   },
   saveItemOption: async (option: Partial<ItemOption>) => {
     try {
-      const url = `http://${API_HOST}:8080/api/v1/core/items/${option.item_id}/options`;
+      const url = `${GATEWAY_URL}/api/v1/core/items/${option.item_id}/options`;
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1398,7 +1406,7 @@ export const dbService = {
   },
   deleteItemOption: async (id: number) => {
     try {
-      await fetch(`http://${API_HOST}:8080/api/v1/core/items/options/${id}`, { method: 'DELETE' });
+      await fetch(`${GATEWAY_URL}/api/v1/core/items/options/${id}`, { method: 'DELETE' });
     } catch (e) {
       console.warn('Failed to delete option from backend', e);
     }
@@ -1434,7 +1442,7 @@ export const dbService = {
 
       if (targetShopId) {
         const fetchPromise = (async () => {
-          const res = await fetch(`http://${API_HOST}:8080/api/v1/orders/shop/${targetShopId}`);
+          const res = await fetch(`${GATEWAY_URL}/api/v1/orders/shop/${targetShopId}`);
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data)) {
@@ -1469,6 +1477,8 @@ export const dbService = {
               total_amount: d.totalAmount || 0,
               payment_method: d.paymentMethod || 'COD',
               payment_status: d.paymentStatus || 'PENDING',
+              escrow_status: d.escrowStatus || 'NONE',
+              distance_km: d.distanceKm ?? null,
               order_status: d.orderStatus || 'PLACED',
               order_note: d.orderNote || '',
               cancel_reason: d.cancelReason,
@@ -1525,7 +1535,7 @@ export const dbService = {
   },
   getAllOrders: async (): Promise<Order[]> => {
     try {
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/orders/admin/all`);
+      const res = await fetch(`${GATEWAY_URL}/api/v1/orders/admin/all`);
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) {
@@ -1553,6 +1563,8 @@ export const dbService = {
             total_amount: d.totalAmount || 0,
             payment_method: d.paymentMethod || 'COD',
             payment_status: d.paymentStatus || 'PENDING',
+            escrow_status: d.escrowStatus || 'NONE',
+            distance_km: d.distanceKm ?? null,
             order_status: d.orderStatus || 'PLACED',
             order_note: d.orderNote,
             cancel_reason: d.cancelReason,
@@ -1598,7 +1610,7 @@ export const dbService = {
       });
     }
     try {
-      await fetch(`http://${API_HOST}:8080/api/v1/orders/${orderId}/status`, {
+      await fetch(`${GATEWAY_URL}/api/v1/orders/${orderId}/status`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -1671,7 +1683,7 @@ export const dbService = {
   // COMPLAINTS
   getComplaints: async () => { 
     try { 
-      const res = await fetch(`http://localhost:8080/api/v1/reviews/admin/all`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}` }}); 
+      const res = await fetch(`${GATEWAY_URL}/api/v1/reviews/admin/all`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}` }}); 
       if (res.ok) { 
         const json = await res.json(); 
         const arr = Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : []); 
@@ -1693,14 +1705,14 @@ export const dbService = {
     return []; 
   },
   resolveComplaint: async (id: number, resolution: string, status: Complaint['status']) => {
-    try { await fetch(`http://localhost:8080/api/v1/orders/admin/complaints/${id}/resolve?resolution=${resolution}`, { method: 'POST', headers: { 'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}` }}); } catch(e){}
+    try { await fetch(`${GATEWAY_URL}/api/v1/orders/admin/complaints/${id}/resolve?resolution=${resolution}`, { method: 'POST', headers: { 'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}` }}); } catch(e){}
     return [];
   },
 
   // ANALYTICS & FRAUD
   getFraudAlerts: async () => {
     try { 
-      const res = await fetch(`http://localhost:8080/api/v1/analytics/admin/fraud-alerts`, { 
+      const res = await fetch(`${GATEWAY_URL}/api/v1/analytics/admin/fraud-alerts`, { 
         headers: { 'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}` }
       }); 
       if (res.ok) { 
@@ -1722,7 +1734,7 @@ export const dbService = {
     return [];
   },
   reviewFraudAlert: async (id: string, status: FraudAlert['status'], note?: string) => {
-    try { await fetch(`http://localhost:8080/api/v1/analytics/admin/fraud-alerts/${id}/review`, { method: 'POST', headers: { 'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}`, 'Content-Type': 'application/json' }, body: JSON.stringify({status, note})}); } catch(e){}
+    try { await fetch(`${GATEWAY_URL}/api/v1/analytics/admin/fraud-alerts/${id}/review`, { method: 'POST', headers: { 'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}`, 'Content-Type': 'application/json' }, body: JSON.stringify({status, note})}); } catch(e){}
     return [];
   },
 
@@ -1733,7 +1745,7 @@ export const dbService = {
     }
     try {
       const token = localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token');
-      const res = await fetch(`http://localhost:8080/api/v1/commission-configs/admin/all`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/commission-configs/admin/all`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -1766,7 +1778,7 @@ export const dbService = {
         rate: config.rate,
         validFrom: config.valid_from || new Date().toISOString()
       };
-      const res = await fetch(`http://localhost:8080/api/v1/commission-configs/admin`, { 
+      const res = await fetch(`${GATEWAY_URL}/api/v1/commission-configs/admin`, { 
         method: 'POST', 
         headers: { 
           'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}`, 
@@ -1791,7 +1803,7 @@ export const dbService = {
         rate: config.rate,
         validFrom: config.valid_from
       };
-      const res = await fetch(`http://localhost:8080/api/v1/commission-configs/admin/${id}`, { 
+      const res = await fetch(`${GATEWAY_URL}/api/v1/commission-configs/admin/${id}`, { 
         method: 'PUT', 
         headers: { 
           'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}`, 
@@ -1807,7 +1819,7 @@ export const dbService = {
   },
   deleteCommissionConfig: async (id: number) => {
     try {
-      const res = await fetch(`http://localhost:8080/api/v1/commission-configs/admin/${id}`, { 
+      const res = await fetch(`${GATEWAY_URL}/api/v1/commission-configs/admin/${id}`, { 
         method: 'DELETE', 
         headers: { 
           'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}`
@@ -1820,23 +1832,23 @@ export const dbService = {
     }
   },
 
-  getCodRecords: async () => { try { const res = await fetch(`http://localhost:8080/api/v1/remittances/admin/all`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}` }}); if (res.ok) { const json = await res.json(); return Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : []); } } catch(e){} return []; },
+  getCodRecords: async () => { try { const res = await fetch(`${GATEWAY_URL}/api/v1/remittances/admin/all`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}` }}); if (res.ok) { const json = await res.json(); return Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : []); } } catch(e){} return []; },
   reconcileCodBulk: async (ids: number[]) => {
-    try { await fetch(`http://localhost:8080/api/v1/orders/admin/remittances/reconcile-bulk`, { method: 'POST', headers: { 'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ids})}); } catch(e){}
+    try { await fetch(`${GATEWAY_URL}/api/v1/orders/admin/remittances/reconcile-bulk`, { method: 'POST', headers: { 'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ids})}); } catch(e){}
     return [];
   },
 
-  getTransactions: async () => { try { const res = await fetch(`http://localhost:8080/api/v1/payment/admin/transactions`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}` }}); if (res.ok) { const json = await res.json(); return Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : []); } } catch(e){} return []; },
+  getTransactions: async () => { try { const res = await fetch(`${GATEWAY_URL}/api/v1/payment/admin/transactions`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}` }}); if (res.ok) { const json = await res.json(); return Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : []); } } catch(e){} return []; },
 
   // PROMOTIONS (M-SHOP-05 & M-ADM-05 Anti-Abuse)
   getPromotions: async (scope?: 'PLATFORM' | 'SHOP', shopId?: number) => {
     let backendPromos: Promotion[] = [];
     try {
       const url = scope === 'PLATFORM'
-        ? `http://${API_HOST}:8080/api/v1/promotions/platform`
+        ? `${GATEWAY_URL}/api/v1/promotions/platform`
         : shopId
-        ? `http://${API_HOST}:8080/api/v1/promotions/shop/${shopId}`
-        : `http://${API_HOST}:8080/api/v1/promotions/admin`;
+        ? `${GATEWAY_URL}/api/v1/promotions/shop/${shopId}`
+        : `${GATEWAY_URL}/api/v1/promotions/admin`;
       const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
@@ -1890,7 +1902,7 @@ export const dbService = {
 
   approvePromotion: async (id: number, approved: boolean, reason?: string) => {
     try {
-      await fetch(`http://${API_HOST}:8080/api/v1/promotions/admin/${id}/approve?approved=${approved}${reason ? `&reason=${encodeURIComponent(reason)}` : ''}`, {
+      await fetch(`${GATEWAY_URL}/api/v1/promotions/admin/${id}/approve?approved=${approved}${reason ? `&reason=${encodeURIComponent(reason)}` : ''}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ approved, rejectionReason: reason })
@@ -1921,7 +1933,7 @@ export const dbService = {
 
   togglePromotion: async (id: number, isActive: boolean) => {
     try {
-      await fetch(`http://${API_HOST}:8080/api/v1/promotions/${id}/toggle?isActive=${isActive}`, {
+      await fetch(`${GATEWAY_URL}/api/v1/promotions/${id}/toggle?isActive=${isActive}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ isActive })
@@ -1964,7 +1976,7 @@ export const dbService = {
     try {
       if (promo.id && typeof promo.id === 'number' && promo.id < 1000000000) {
         // Update existing promotion on backend
-        const res = await fetch(`http://${API_HOST}:8080/api/v1/promotions/${promo.id}`, {
+        const res = await fetch(`${GATEWAY_URL}/api/v1/promotions/${promo.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1982,7 +1994,7 @@ export const dbService = {
         });
         if (res.ok) savedBackendPromo = await res.json();
       } else if (promo.scope === 'PLATFORM') {
-        const res = await fetch(`http://${API_HOST}:8080/api/v1/promotions/admin`, {
+        const res = await fetch(`${GATEWAY_URL}/api/v1/promotions/admin`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -2001,7 +2013,7 @@ export const dbService = {
         if (res.ok) savedBackendPromo = await res.json();
       } else {
         const targetShopId = promo.shop_id ? Number(promo.shop_id) : 1;
-        const res = await fetch(`http://${API_HOST}:8080/api/v1/promotions/shop/${targetShopId}`, {
+        const res = await fetch(`${GATEWAY_URL}/api/v1/promotions/shop/${targetShopId}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -2089,7 +2101,7 @@ export const dbService = {
     message: string;
   }> => {
     try {
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/promotions/validate`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/promotions/validate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -2172,7 +2184,7 @@ export const dbService = {
   getPromotionRedemptions: async (promotionId?: number): Promise<PromotionRedemption[]> => {
     try {
       if (promotionId) {
-        const res = await fetch(`http://${API_HOST}:8080/api/v1/promotions/${promotionId}/redemptions`);
+        const res = await fetch(`${GATEWAY_URL}/api/v1/promotions/${promotionId}/redemptions`);
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data) && data.length > 0) {
@@ -2215,11 +2227,11 @@ export const dbService = {
 
   // REVENUE & SETTLEMENT & PAYOUT (M-SHOP-04)
   getPayoutSchedules: async (): Promise<PlatformPayoutSchedule[]> => {
-    try { const res = await fetch(`http://localhost:8080/api/v1/payment/admin/payout-schedules`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}` }}); if (res.ok) { const json = await res.json(); return Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : []); } } catch(e){} return [];
+    try { const res = await fetch(`${GATEWAY_URL}/api/v1/payment/admin/payout-schedules`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}` }}); if (res.ok) { const json = await res.json(); return Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : []); } } catch(e){} return [];
   },
 
   getCommissionRecords: async (period?: string): Promise<CommissionRecord[]> => {
-    try { const res = await fetch(`http://localhost:8080/api/v1/payment/admin/commission-records`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}` }}); if (res.ok) { const json = await res.json(); return Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : []); } } catch(e){} return [];
+    try { const res = await fetch(`${GATEWAY_URL}/api/v1/payment/admin/commission-records`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token')}` }}); if (res.ok) { const json = await res.json(); return Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : []); } } catch(e){} return [];
   },
 
   // REVIEWS (M-SHOP-05)
@@ -2229,7 +2241,7 @@ export const dbService = {
       return (dbService as any)._cachedReviews[targetShopId];
     }
     try {
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/reviews/shop/${targetShopId}`);
+      const res = await fetch(`${GATEWAY_URL}/api/v1/reviews/shop/${targetShopId}`);
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
@@ -2263,7 +2275,7 @@ export const dbService = {
 
   replyReview: async (reviewId: number, shopReply: string) => {
     try {
-      await fetch(`http://${API_HOST}:8080/api/v1/reviews/${reviewId}/reply`, {
+      await fetch(`${GATEWAY_URL}/api/v1/reviews/${reviewId}/reply`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ shopReply })
@@ -2284,7 +2296,7 @@ export const dbService = {
         maxSelect: optionData.max_select,
         sortOrder: optionData.sort_order
       };
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/core/items/category/${categoryId}/bulk-options`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/core/items/category/${categoryId}/bulk-options`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -2305,7 +2317,7 @@ export const dbService = {
         maxSelect: newOptionData.max_select,
         sortOrder: newOptionData.sort_order
       };
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/core/items/category/${categoryId}/bulk-options`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/core/items/category/${categoryId}/bulk-options`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -2321,7 +2333,7 @@ export const dbService = {
   },
   deleteBulkCategoryOption: async (categoryId: number, groupName: string, optionName: string) => {
     try {
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/core/items/category/${categoryId}/bulk-options?groupName=${encodeURIComponent(groupName)}&optionName=${encodeURIComponent(optionName)}`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/core/items/category/${categoryId}/bulk-options?groupName=${encodeURIComponent(groupName)}&optionName=${encodeURIComponent(optionName)}`, {
         method: 'DELETE'
       });
       return res.ok;
@@ -2334,7 +2346,7 @@ export const dbService = {
   getShopRemittances: async (shopId: number) => {
     try {
       const token = localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token');
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/remittances/shop/${shopId}`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/remittances/shop/${shopId}`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -2352,7 +2364,7 @@ export const dbService = {
   getShopWallet: async (userId: number) => {
     try {
       const token = localStorage.getItem('hyperlocal_access_token') || localStorage.getItem('auth_token');
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/wallets/user/${userId}`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/wallets/user/${userId}`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -2376,19 +2388,19 @@ export const dbService = {
   // REALTIME CHAT (SHOP & CUSTOMER)
   getShopConversations: async (shopId: number): Promise<ChatConversation[]> => {
     try {
-      const res = await fetch(`http://${API_HOST}:8080/api/v1/conversations/shop/${shopId}`);
+      const res = await fetch(`${GATEWAY_URL}/api/v1/conversations/shop/${shopId}`);
       if (res.ok) {
         const json = await res.json();
         return json.data || (Array.isArray(json) ? json : []);
       }
-      const resDirect = await fetch(`http://${API_HOST}:8086/conversations/shop/${shopId}`);
+      const resDirect = await fetch(`${GATEWAY_URL}/conversations/shop/${shopId}`);
       if (resDirect.ok) {
         const json = await resDirect.json();
         return json.data || (Array.isArray(json) ? json : []);
       }
     } catch (e) {
       try {
-        const resDirect = await fetch(`http://${API_HOST}:8086/conversations/shop/${shopId}`);
+        const resDirect = await fetch(`${GATEWAY_URL}/conversations/shop/${shopId}`);
         if (resDirect.ok) {
           const json = await resDirect.json();
           return json.data || (Array.isArray(json) ? json : []);
@@ -2400,15 +2412,15 @@ export const dbService = {
 
   getConversationMessages: async (conversationId: string): Promise<ChatMessage[]> => {
     try {
-      let res = await fetch(`http://${API_HOST}:8080/api/v1/conversations/${conversationId}/messages`);
+      let res = await fetch(`${GATEWAY_URL}/api/v1/conversations/${conversationId}/messages`);
       if (!res.ok) {
-        res = await fetch(`http://${API_HOST}:8086/conversations/${conversationId}/messages`);
+        res = await fetch(`${GATEWAY_URL}/conversations/${conversationId}/messages`);
       }
       if (!res.ok) {
-        res = await fetch(`http://${API_HOST}:8080/api/v1/messages/conversation/${conversationId}`);
+        res = await fetch(`${GATEWAY_URL}/api/v1/messages/conversation/${conversationId}`);
       }
       if (!res.ok) {
-        res = await fetch(`http://${API_HOST}:8086/messages/conversation/${conversationId}`);
+        res = await fetch(`${GATEWAY_URL}/messages/conversation/${conversationId}`);
       }
       if (res.ok) {
         const json = await res.json();
@@ -2416,7 +2428,7 @@ export const dbService = {
       }
     } catch (e) {
       try {
-        const resDirect = await fetch(`http://${API_HOST}:8086/conversations/${conversationId}/messages`);
+        const resDirect = await fetch(`${GATEWAY_URL}/conversations/${conversationId}/messages`);
         if (resDirect.ok) {
           const json = await resDirect.json();
           return json.data || (Array.isArray(json) ? json : []);
@@ -2435,13 +2447,13 @@ export const dbService = {
     attachmentUrl?: string;
   }): Promise<ChatMessage | null> => {
     try {
-      let res = await fetch(`http://${API_HOST}:8080/api/v1/messages`, {
+      let res = await fetch(`${GATEWAY_URL}/api/v1/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       if (!res.ok) {
-        res = await fetch(`http://${API_HOST}:8086/messages`, {
+        res = await fetch(`${GATEWAY_URL}/messages`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -2453,7 +2465,7 @@ export const dbService = {
       }
     } catch (e) {
       try {
-        const resDirect = await fetch(`http://${API_HOST}:8086/messages`, {
+        const resDirect = await fetch(`${GATEWAY_URL}/messages`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -2469,18 +2481,18 @@ export const dbService = {
 
   markMessagesRead: async (conversationId: string, readerType: 'SHOP' | 'CUSTOMER'): Promise<boolean> => {
     try {
-      let res = await fetch(`http://${API_HOST}:8080/api/v1/conversations/${conversationId}/read?readerType=${readerType}`, {
+      let res = await fetch(`${GATEWAY_URL}/api/v1/conversations/${conversationId}/read?readerType=${readerType}`, {
         method: 'PATCH'
       });
       if (!res.ok) {
-        res = await fetch(`http://${API_HOST}:8086/conversations/${conversationId}/read?readerType=${readerType}`, {
+        res = await fetch(`${GATEWAY_URL}/conversations/${conversationId}/read?readerType=${readerType}`, {
           method: 'PATCH'
         });
       }
       return res.ok;
     } catch (e) {
       try {
-        const res = await fetch(`http://${API_HOST}:8086/conversations/${conversationId}/read?readerType=${readerType}`, {
+        const res = await fetch(`${GATEWAY_URL}/conversations/${conversationId}/read?readerType=${readerType}`, {
           method: 'PATCH'
         });
         return res.ok;
@@ -2502,13 +2514,13 @@ export const dbService = {
     customerAvatar?: string;
   }): Promise<ChatConversation | null> => {
     try {
-      let res = await fetch(`http://${API_HOST}:8080/api/v1/conversations/init`, {
+      let res = await fetch(`${GATEWAY_URL}/api/v1/conversations/init`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       if (!res.ok) {
-        res = await fetch(`http://${API_HOST}:8086/conversations/init`, {
+        res = await fetch(`${GATEWAY_URL}/conversations/init`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -2520,7 +2532,7 @@ export const dbService = {
       }
     } catch (e) {
       try {
-        const res = await fetch(`http://${API_HOST}:8086/conversations/init`, {
+        const res = await fetch(`${GATEWAY_URL}/conversations/init`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)

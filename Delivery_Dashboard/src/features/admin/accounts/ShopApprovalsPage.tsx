@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { dbService } from '@/api/client';
+import { dbService, GATEWAY_URL } from '@/api/client';
 import { ShopProfile } from '@/api/mockData';
 import { CardGridItem } from '@/components/ui/Card';
 import { FilterBar } from '@/components/ui/FilterBar';
@@ -21,7 +21,7 @@ export function ShopApprovalsPage() {
     setLoading(true);
     try {
       const token = localStorage.getItem('hyperlocal_access_token');
-      const res = await fetch(`http://localhost:8080/api/v1/auth/admin/shops${statusFilter !== 'ALL' ? `?status=${statusFilter}` : ''}`, {
+      const res = await fetch(`${GATEWAY_URL}/api/v1/auth/admin/shops${statusFilter !== 'ALL' ? `?status=${statusFilter}` : ''}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -66,7 +66,7 @@ export function ShopApprovalsPage() {
     if (confirm(`Bạn có chắc chắn muốn DUYỆT cho gian hàng "${shop.shop_name}" hoạt động?`)) {
       try {
         const token = localStorage.getItem('hyperlocal_access_token');
-        await fetch(`http://localhost:8080/api/v1/auth/admin/shops/${shop.id}/approve`, {
+        await fetch(`${GATEWAY_URL}/api/v1/auth/admin/shops/${shop.id}/approve`, {
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json',
@@ -90,7 +90,7 @@ export function ShopApprovalsPage() {
     }
     try {
       const token = localStorage.getItem('hyperlocal_access_token');
-      await fetch(`http://localhost:8080/api/v1/auth/admin/shops/${rejectModalShop.id}/approve`, {
+      await fetch(`${GATEWAY_URL}/api/v1/auth/admin/shops/${rejectModalShop.id}/approve`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

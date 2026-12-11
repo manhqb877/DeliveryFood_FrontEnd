@@ -1,4 +1,5 @@
 "use client";
+import { API_BASE } from '@/lib/config';
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
@@ -18,14 +19,14 @@ export default function StoresPage() {
   useEffect(() => {
     const fetchShops = async () => {
       try {
-        const response = await fetch("http://localhost:8080/api/v1/core/shops");
+        const response = await fetch(`${API_BASE}/core/shops`);
         if (response.ok) {
           const data = await response.json();
           setShops(data);
           setFilteredShops(data);
         }
       } catch (error) {
-        console.error("Failed to fetch shops:", error);
+        console.warn("[Stores] Không tải được danh sách quán (backend chưa sẵn sàng?):", error?.message || error);
       }
     };
     fetchShops();

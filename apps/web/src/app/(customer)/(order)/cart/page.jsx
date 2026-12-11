@@ -1,4 +1,5 @@
 'use client';
+import { API_BASE } from '@/lib/config';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -8,7 +9,7 @@ import { TrashIcon, ShoppingCartIcon, PencilSquareIcon } from '@heroicons/react/
 import Link from 'next/link';
 import ProductModal from '@/components/menu/ProductModal';
 
-const API = 'http://localhost:8080/api/v1';
+const API = `${API_BASE}`;
 
 export default function CartPage() {
   const router = useRouter();

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { dbService, api, API_HOST, ChatConversation, ChatMessage } from '@/api/client';
+import { dbService, api, API_HOST, ChatConversation, ChatMessage, GATEWAY_URL } from '@/api/client';
 import { ShopProfile } from '@/api/mockData';
 import { Client } from '@stomp/stompjs';
 // @ts-ignore
@@ -127,7 +127,7 @@ export function ShopMessagesPage() {
   useEffect(() => {
     if (!shop?.id) return;
 
-    const wsUrl = `http://${API_HOST}:8086/ws-chat`;
+    const wsUrl = `${GATEWAY_URL}/ws-chat`;
     const client = new Client({
       webSocketFactory: () => new SockJS(wsUrl),
       reconnectDelay: 4000,

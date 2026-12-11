@@ -1,4 +1,5 @@
 'use client';
+import { GATEWAY_URL, API_BASE } from '@/lib/config';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from './AuthContext';
@@ -6,8 +7,7 @@ import { Client } from '@stomp/stompjs';
 // @ts-ignore
 import SockJS from 'sockjs-client/dist/sockjs';
 
-const API_BASE = 'http://localhost:8080/api/v1';
-const WS_URL = 'http://localhost:8080/ws-chat';
+const WS_URL = `${GATEWAY_URL}/ws-chat`;
 
 const NotificationContext = createContext(null);
 
@@ -69,7 +69,7 @@ export function NotificationProvider({ children }) {
         setUnreadCount(Number(json.data) || 0);
       }
     } catch (e) {
-      console.error('Failed to fetch unread notifications count', e);
+      console.warn('[Notification] Không tải được số thông báo chưa đọc:', e?.message || e);
     }
   }, [user?.id]);
 
@@ -86,7 +86,7 @@ export function NotificationProvider({ children }) {
         }
       }
     } catch (e) {
-      console.error('Failed to fetch notification list', e);
+      console.warn('[Notification] Không tải được danh sách thông báo:', e?.message || e);
     } finally {
       setLoading(false);
     }

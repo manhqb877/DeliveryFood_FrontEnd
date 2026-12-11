@@ -1,4 +1,5 @@
 'use client';
+import { API_BASE, GATEWAY_URL, AI_AGENT_URL } from '@/lib/config';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
@@ -22,7 +23,6 @@ import {
   MapPinIcon,
 } from '@heroicons/react/24/outline';
 
-const AI_AGENT_URL = process.env.NEXT_PUBLIC_AI_AGENT_URL || 'http://localhost:8088';
 
 // ─── Helpers for Order & Guest Session ─────────────────────────────────────────
 function getStoredGuestSessionId() {
@@ -123,10 +123,12 @@ function VietQRPaymentCard({ order, paymentQr }) {
 
     const interval = setInterval(async () => {
       try {
-        const res = await fetch(`http://localhost:8080/api/v1/payments/status/${orderId}`);
+        const res = await fetch(`${API_BASE}/payments/status/${orderId}`);
         if (res.ok) {
           const data = await res.json();
-          if (data && (data.status === 'SUCCESS' || data.paymentStatus === 'SUCCESS')) {
+          // API trả về { status: 200, data: { status: 'SUCCESS' | 'PENDING' } }
+          const st = data?.data?.status ?? data?.paymentStatus ?? data?.status;
+          if (st === 'SUCCESS' || st === 'PAID') {
             setIsPaid(true);
             window.dispatchEvent(new Event('cart-updated'));
             clearInterval(interval);
@@ -520,9 +522,7 @@ export default function AIAgentChatBubble() {
           if (fetchErr.name === 'TimeoutError') {
             throw new Error('Yêu cầu quá thời gian phản hồi (45s). Vui lòng thử lại.');
           }
-          const fallbackUrl = AI_AGENT_URL.includes('8088')
-            ? 'http://localhost:8080'
-            : 'http://localhost:8088';
+          const fallbackUrl = GATEWAY_URL;
           res = await fetch(`${fallbackUrl}/api/v1/agent/chat`, fetchOptions);
         }
 

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Client } from '@stomp/stompjs';
 // @ts-ignore
 import SockJS from 'sockjs-client/dist/sockjs';
+import { GATEWAY_URL } from '@/api/client';
 
 interface ShipperLocation {
   shipperId: number;
@@ -27,7 +28,7 @@ export function useShipperTracking(shipperId: number | null | undefined) {
 
     // Connect to tracking-service WebSocket
     const client = new Client({
-      webSocketFactory: () => new SockJS('http://localhost:8084/ws'),
+      webSocketFactory: () => new SockJS(`${GATEWAY_URL}/ws`),
       debug: function (str) {
         console.log('[STOMP]', str);
       },

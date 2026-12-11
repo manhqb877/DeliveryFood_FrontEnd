@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/AuthGuard';
-import { dbService, API_HOST } from '@/api/client';
+import { dbService, API_HOST, GATEWAY_URL } from '@/api/client';
 import { fetchProvinces, fetchDistricts, fetchWards } from '@/api/location';
 import {
   Store,
@@ -182,7 +182,7 @@ export function LoginPage() {
     setError('');
 
     try {
-      const response = await fetch(`http://${API_HOST}:8080/api/v1/auth/login`, {
+      const response = await fetch(`${GATEWAY_URL}/api/v1/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone: phoneOrEmail.trim().toLowerCase(), password }),
@@ -287,7 +287,7 @@ export function LoginPage() {
         shopLng: shopLng || undefined,
       };
 
-      const response = await fetch(`http://${API_HOST}:8080/api/v1/auth/shops/register`, {
+      const response = await fetch(`${GATEWAY_URL}/api/v1/auth/shops/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -327,7 +327,7 @@ export function LoginPage() {
 
     if (targetPortal === 'admin') {
       try {
-        const response = await fetch(`http://${API_HOST}:8080/api/v1/auth/login`, {
+        const response = await fetch(`${GATEWAY_URL}/api/v1/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ phone: '0901234567', password: '123456' }),
@@ -362,7 +362,7 @@ export function LoginPage() {
       }
     } else if (targetPortal === 'shop') {
       try {
-        const response = await fetch(`http://${API_HOST}:8080/api/v1/auth/login`, {
+        const response = await fetch(`${GATEWAY_URL}/api/v1/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ phone: '0902345678', password: '123456' }),
