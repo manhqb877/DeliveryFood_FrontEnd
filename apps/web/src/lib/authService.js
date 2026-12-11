@@ -57,6 +57,17 @@ export const authService = {
   },
 
   /**
+   * Đăng nhập bằng Google (ID token từ Google Identity Services)
+   * POST /api/v1/auth/google
+   */
+  async loginWithGoogle(idToken) {
+    const res = await api.post('/auth/google', { idToken });
+    const { accessToken, refreshToken, user } = res.data;
+    setAuthSession({ accessToken, refreshToken, user });
+    return res.data;
+  },
+
+  /**
    * Lấy thông tin tài khoản đang đăng nhập
    * GET /api/v1/auth/me
    */

@@ -88,6 +88,22 @@ export function AuthProvider({ children }) {
     }
   };
 
+  // Đăng nhập Google
+  const loginWithGoogle = async (idToken) => {
+    setIsLoading(true);
+    try {
+      const data = await authService.loginWithGoogle(idToken);
+      if (data.user.role !== 'CUSTOMER') {
+        await authService.logout();
+        throw new Error('Tài khoản không có quyền truy cập trang khách hàng.');
+      }
+      setUser(data.user);
+      return data;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // Đăng ký
   const register = async (userData) => {
     setIsLoading(true);
@@ -116,6 +132,7 @@ export function AuthProvider({ children }) {
     isLoading,
     isAuthenticated: Boolean(user),
     login,
+    loginWithGoogle,
     register,
     logout,
     refreshUser,

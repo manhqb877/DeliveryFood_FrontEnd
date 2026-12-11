@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
@@ -8,10 +8,33 @@ import { useLanguage } from '@/context/LanguageContext';
 import { authService } from '@/lib/authService';
 import { CheckCircleIcon, ExclamationCircleIcon } from '@heroicons/react/24/solid';
 
+const GOOGLE_CLIENT_ID =
+  process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
+  '709730114912-2e5aa05i1ba125jq505bgg43sgs6d3ai.apps.googleusercontent.com';
+
+function loadGoogleScript() {
+  if (typeof window === 'undefined') return Promise.reject(new Error('no window'));
+  if (window.google?.accounts?.id) return Promise.resolve();
+  if (window.__gsiLoading) return window.__gsiLoading;
+  window.__gsiLoading = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.defer = true;
+    s.onload = () => resolve();
+    s.onerror = () => {
+      window.__gsiLoading = null;
+      reject(new Error('Không tải được Google Sign-In'));
+    };
+    document.head.appendChild(s);
+  });
+  return window.__gsiLoading;
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { login, register, isAuthenticated, user, logout } = useAuth();
+  const { login, loginWithGoogle, register, isAuthenticated, user, logout } = useAuth();
   const { t } = useLanguage();
 
   const [isLoginView, setIsLoginView] = useState(true);
@@ -96,6 +119,63 @@ export default function LoginPage() {
       setIsSubmitting(false);
     }
   };
+
+  // Đăng nhập Google (Google Identity Services -> ID token -> /auth/google)
+  const googleBtnRef = useRef(null);
+  const handleGoogleCredential = useCallback(
+    async (response) => {
+      setErrorMsg('');
+      setSuccessMsg('');
+      if (!response?.credential) {
+        setErrorMsg('Đăng nhập Google bị hủy hoặc thất bại');
+        return;
+      }
+      setIsSubmitting(true);
+      try {
+        await loginWithGoogle(response.credential);
+        const redirectUrl = searchParams.get('redirect') || '/order';
+        router.replace(redirectUrl);
+      } catch (err) {
+        setErrorMsg(err.message || 'Đăng nhập Google thất bại');
+        setIsSubmitting(false);
+      }
+    },
+    [loginWithGoogle, searchParams, router]
+  );
+  const googleCallbackRef = useRef(handleGoogleCredential);
+  useEffect(() => {
+    googleCallbackRef.current = handleGoogleCredential;
+  }, [handleGoogleCredential]);
+
+  useEffect(() => {
+    if (!isMounted || !isLoginView || showForgotView) return;
+    let cancelled = false;
+    loadGoogleScript()
+      .then(() => {
+        if (cancelled || !googleBtnRef.current) return;
+        window.google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: (resp) => googleCallbackRef.current(resp),
+          ux_mode: 'popup',
+        });
+        googleBtnRef.current.innerHTML = '';
+        window.google.accounts.id.renderButton(googleBtnRef.current, {
+          type: 'standard',
+          theme: 'outline',
+          size: 'large',
+          text: 'signin_with',
+          shape: 'rectangular',
+          width: 280,
+          locale: 'vi',
+        });
+      })
+      .catch((e) => {
+        if (!cancelled) setErrorMsg(e.message || 'Không tải được Google Sign-In');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isMounted, isLoginView, showForgotView]);
 
   // Xử lý gửi OTP Đăng ký
   const handleRegisterSendOtp = async (e) => {
@@ -491,24 +571,8 @@ export default function LoginPage() {
                 <div className="h-px bg-gray-300 w-12"></div>
               </div>
 
-              <div className="flex justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setErrorMsg('Đăng nhập Facebook sẽ sớm được tích hợp qua Gateway')}
-                  className="flex items-center justify-center gap-3 bg-[#4b66a9] hover:bg-[#2d4373] text-white py-[6px] px-4 w-[140px] transition-colors cursor-pointer rounded-xs"
-                >
-                  <span className="font-bold text-lg leading-none" style={{ fontFamily: 'serif' }}>f</span>
-                  <span className="text-[13px]">Facebook</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setErrorMsg('Đăng nhập Google sẽ sớm được tích hợp qua Gateway')}
-                  className="flex items-center justify-center gap-3 bg-[#e14b33] hover:bg-[#c23321] text-white py-[6px] px-4 w-[140px] transition-colors cursor-pointer rounded-xs"
-                >
-                  <span className="font-bold text-lg leading-none">G+</span>
-                  <span className="text-[13px]">Google</span>
-                </button>
+              <div className="flex justify-center">
+                <div ref={googleBtnRef} className="min-h-[44px] flex justify-center" />
               </div>
             </div>
           </form>
