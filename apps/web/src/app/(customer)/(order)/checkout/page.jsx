@@ -113,6 +113,8 @@ export default function CheckoutPage() {
   const [note, setNote] = useState('');
   const [deliveryLat, setDeliveryLat] = useState(null);
   const [deliveryLng, setDeliveryLng] = useState(null);
+  // true khi toạ độ đến từ gợi ý Vietmap / sổ địa chỉ; false khi người dùng tự gõ địa chỉ
+  const coordsPinnedRef = useRef(false);
   
   // User info
   const [fullName, setFullName] = useState('');
@@ -175,6 +177,40 @@ export default function CheckoutPage() {
 
   const subtotal = allCheckoutItems.reduce((sum, item) => sum + Number(item.totalPrice || (item.unitPrice * item.quantity) || 0), 0) || 0;
   const shopIds = Array.from(new Set(activeCarts.map(c => c.shopId).filter(Boolean)));
+
+  // Tự định vị địa chỉ gõ tay (debounce) để báo phí ship theo km TRƯỚC khi đặt — khớp với số backend tính
+  useEffect(() => {
+    if (coordsPinnedRef.current) return;
+    const street = (streetAddress || '').trim();
+    if (street.length < 5) return;
+    const pName = provinces.find(p => p.code == selectedProv)?.name || '';
+    const dName = districts.find(d => d.code == selectedDist)?.name || '';
+    const wName = wards.find(w => w.code == selectedWard)?.name || '';
+    let addr = street;
+    if (wName && !addr.includes(wName)) addr += `, ${wName}`;
+    if (dName && !addr.includes(dName)) addr += `, ${dName}`;
+    if (pName && !addr.includes(pName)) addr += `, ${pName}`;
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      try {
+        const gRes = await fetch(`https://maps.vietmap.vn/api/autocomplete/v3?apikey=809bdd000025b62b0e9710b82e28f65f6178ee698cdb1845&text=${encodeURIComponent(addr)}`);
+        if (!gRes.ok) return;
+        const list = await gRes.json();
+        if (cancelled || !Array.isArray(list) || !list[0]?.ref_id) return;
+        const pRes = await fetch(`https://maps.vietmap.vn/api/place/v3?apikey=809bdd000025b62b0e9710b82e28f65f6178ee698cdb1845&refid=${list[0].ref_id}`);
+        if (!pRes.ok) return;
+        const place = await pRes.json();
+        if (cancelled || coordsPinnedRef.current) return;
+        if (place?.lat && place?.lng) {
+          setDeliveryLat(place.lat);
+          setDeliveryLng(place.lng);
+        }
+      } catch (e) {
+        console.warn('[Checkout] Định vị địa chỉ thất bại:', e);
+      }
+    }, 900);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [streetAddress, selectedProv, selectedDist, selectedWard, provinces, districts, wards]);
 
   // Phí ship theo quãng đường thật — backend tính (Vietmap), web chỉ hiển thị báo giá
   const [feeQuote, setFeeQuote] = useState(null);
@@ -1130,6 +1166,7 @@ export default function CheckoutPage() {
                             type="button"
                             onClick={() => {
                               setSelectedAddressId(addr.id);
+                              coordsPinnedRef.current = Boolean(addr.latitude && addr.longitude);
                               parseAndFillAddress(addr.addressLine || '');
                               if (addr.latitude) setDeliveryLat(Number(addr.latitude));
                               if (addr.longitude) setDeliveryLng(Number(addr.longitude));
@@ -1241,6 +1278,10 @@ export default function CheckoutPage() {
                         value={streetAddress}
                         onChange={e => {
                           setStreetAddress(e.target.value);
+                          // Địa chỉ gõ tay -> bỏ toạ độ cũ, sẽ tự định vị lại để báo đúng phí ship theo km
+                          coordsPinnedRef.current = false;
+                          setDeliveryLat(null);
+                          setDeliveryLng(null);
                           setShowAutocomplete(true);
                         }}
                         onFocus={() => {
@@ -1263,6 +1304,7 @@ export default function CheckoutPage() {
                                 className="w-full text-left p-3 hover:bg-slate-50 border-b border-slate-100 last:border-0 transition-colors"
                                 onClick={() => {
                                   const displayStr = res.display || res.name;
+                                  coordsPinnedRef.current = true;
                                   setStreetAddress(displayStr);
                                   setShowAutocomplete(false);
                                   
