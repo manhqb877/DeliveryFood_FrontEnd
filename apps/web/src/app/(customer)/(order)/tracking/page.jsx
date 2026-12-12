@@ -150,7 +150,37 @@ export default function TrackingPage() {
     fetchOrderByCode(orderCode);
   };
 
-  const getStatusDisplay = (status) => {
+  // Giai đoạn 3 hiển thị theo dữ liệu giao hàng THẬT (tracking-service), không chỉ theo trạng thái đơn:
+  // chưa có shipper → đang tìm; shipper đã nhận → đang tới quán; đã lấy món → đang giao.
+  const shipperPhase = (() => {
+    const dStatus = deliveryData?.status;
+    if (!deliveryData?.shipperId) {
+      return {
+        statusLabel: 'Đang tìm tài xế',
+        sub: 'Đang tìm tài xế gần nhất',
+        desc: 'Món đã sẵn sàng. Hệ thống đang tìm shipper gần quán để nhận đơn của bạn.',
+        liveBadge: 'Đang tìm shipper',
+      };
+    }
+    if (dStatus === 'PICKED_UP' || dStatus === 'DELIVERING' || dStatus === 'DELIVERED'
+        || ['DELIVERED', 'COMPLETED'].includes(order?.orderStatus)) {
+      return {
+        statusLabel: 'Đang giao hàng',
+        sub: 'Giao hàng hỏa tốc',
+        desc: 'Shipper đã nhận món từ quán và đang trên đường di chuyển đến bạn.',
+        liveBadge: 'Đang trên đường',
+      };
+    }
+    return {
+      statusLabel: 'Tài xế đang đến quán',
+      sub: 'Tài xế đã nhận đơn',
+      desc: 'Shipper đã nhận đơn và đang di chuyển đến quán để lấy món.',
+      liveBadge: 'Đang đến quán',
+    };
+  })();
+
+  // detailed=true chỉ cho đơn đang mở (có deliveryData); danh sách đơn khác dùng nhãn chung
+  const getStatusDisplay = (status, detailed = false) => {
     switch (status) {
       case 'PLACED':
         return { label: 'Đã đặt hàng', color: 'text-blue-600', bg: 'bg-blue-50', icon: Clock, progress: 1 };
@@ -163,7 +193,7 @@ export default function TrackingPage() {
       case 'ASSIGNED':
       case 'DELIVERING':
       case 'ON_THE_WAY':
-        return { label: 'Đang giao hàng', color: 'text-orange-600', bg: 'bg-orange-50', icon: Truck, progress: 3 };
+        return { label: detailed ? shipperPhase.statusLabel : (status === 'READY_FOR_PICKUP' ? 'Chờ tài xế' : 'Đang giao hàng'), color: 'text-orange-600', bg: 'bg-orange-50', icon: Truck, progress: 3 };
       case 'DELIVERED':
       case 'COMPLETED':
         return { label: 'Giao thành công', color: 'text-green-600', bg: 'bg-green-50', icon: MapPin, progress: 4 };
@@ -218,10 +248,10 @@ export default function TrackingPage() {
     {
       step: 3,
       title: '3. Tài Xế Đang Giao',
-      sub: 'Giao hàng hỏa tốc',
+      sub: shipperPhase.sub,
       icon: Truck,
-      desc: 'Shipper đã nhận món từ quán và đang trên đường di chuyển đến bạn.',
-      liveBadge: 'Đang trên đường',
+      desc: shipperPhase.desc,
+      liveBadge: shipperPhase.liveBadge,
     },
     {
       step: 4,
@@ -308,7 +338,7 @@ export default function TrackingPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {userOrders.slice(0, 6).map((ord) => {
               const code = ord.orderCode || ord.order_code || `ORD-${ord.id}`;
-              const statusInfo = getStatusDisplay(ord.orderStatus || ord.order_status);
+              const statusInfo = getStatusDisplay(ord.orderStatus || ord.order_status, order && (ord.id === order.id));
               const isActive = ['PLACED', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'DELIVERING'].includes(
                 ord.orderStatus || ord.order_status
               );
@@ -407,7 +437,7 @@ export default function TrackingPage() {
               </div>
 
               {(() => {
-                const statusInfo = getStatusDisplay(order.orderStatus);
+                const statusInfo = getStatusDisplay(order.orderStatus, true);
                 const StatusIcon = statusInfo.icon;
                 return (
                   <div className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold ${statusInfo.bg} ${statusInfo.color} shadow-2xs`}>
@@ -447,8 +477,10 @@ export default function TrackingPage() {
                 {/* 4 Kanban Stage Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative">
                   {kanbanStages.map((st) => {
-                    const isCompleted = currentStage > st.step;
-                    const isCurrent = currentStage === st.step;
+                    // Đơn đã giao xong → giai đoạn 4 cũng là "Hoàn tất", không còn "Đang diễn ra"
+                    const orderDone = ['DELIVERED', 'COMPLETED'].includes(order?.orderStatus);
+                    const isCompleted = currentStage > st.step || (orderDone && currentStage === st.step);
+                    const isCurrent = currentStage === st.step && !orderDone;
                     const isPending = currentStage < st.step;
                     const StageIcon = st.icon;
 

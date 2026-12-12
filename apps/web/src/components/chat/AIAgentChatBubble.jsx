@@ -93,11 +93,11 @@ function CODOrderCard({ order }) {
 
 // ─── Thẻ thanh toán Chuyển khoản VietQR SePay ─────────────────────────────────
 function VietQRPaymentCard({ order, paymentQr }) {
-  if (!order) return null;
-  const orderId = order.order_id || order.id;
-  const orderCode = order.order_code || order.orderCode || `ORD${orderId}`;
-  const totalAmount = order.total_amount || order.totalAmount || paymentQr?.amount || 0;
-  const qrData = paymentQr || order.payment_qr || {};
+  // Hooks phải gọi trước mọi lệnh return sớm (rules-of-hooks)
+  const orderId = order?.order_id || order?.id;
+  const orderCode = order?.order_code || order?.orderCode || `ORD${orderId}`;
+  const totalAmount = order?.total_amount || order?.totalAmount || paymentQr?.amount || 0;
+  const qrData = paymentQr || order?.payment_qr || {};
 
   const bankName = qrData.bankName || 'MBBank';
   const accountNumber = qrData.accountNumber || '0823787751';
@@ -139,6 +139,8 @@ function VietQRPaymentCard({ order, paymentQr }) {
 
     return () => clearInterval(interval);
   }, [orderId, isPaid]);
+
+  if (!order) return null;
 
   return (
     <div className="mt-3 p-3.5 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 text-slate-800 shadow-xs space-y-2.5">
@@ -516,19 +518,39 @@ export default function AIAgentChatBubble() {
           signal: AbortSignal.timeout(45000), // 45 giây timeout, tránh xoay vô tận
         };
 
-        try {
-          res = await fetch(`${AI_AGENT_URL}/api/v1/agent/chat`, fetchOptions);
-        } catch (fetchErr) {
-          if (fetchErr.name === 'TimeoutError') {
-            throw new Error('Yêu cầu quá thời gian phản hồi (45s). Vui lòng thử lại.');
+        const sendOnce = async () => {
+          try {
+            return await fetch(`${AI_AGENT_URL}/api/v1/agent/chat`, fetchOptions);
+          } catch (fetchErr) {
+            if (fetchErr.name === 'TimeoutError') {
+              throw new Error('Yêu cầu quá thời gian phản hồi (45s). Vui lòng thử lại.');
+            }
+            return await fetch(`${GATEWAY_URL}/api/v1/agent/chat`, fetchOptions);
           }
-          const fallbackUrl = GATEWAY_URL;
-          res = await fetch(`${fallbackUrl}/api/v1/agent/chat`, fetchOptions);
+        };
+
+        // Lỗi do gateway (trợ lý đang khởi động lại / tạm mất kết nối, chưa xử lý tin nhắn)
+        // → tự gửi lại tối đa 2 lần. Lỗi do chính trợ lý trả về (có "detail") thì không gửi lại.
+        let lastErrBody = {};
+        for (let attempt = 0; attempt < 3; attempt++) {
+          if (attempt > 0) await new Promise((r) => setTimeout(r, 2500 * attempt));
+          try {
+            res = await sendOnce();
+          } catch (netErr) {
+            if (netErr.message?.includes('45s') || attempt === 2) throw netErr;
+            continue;
+          }
+          if (res.ok) break;
+          lastErrBody = await res.json().catch(() => ({}));
+          const gatewayHiccup = res.status >= 500 && !lastErrBody.detail;
+          if (!gatewayHiccup || attempt === 2) break;
         }
 
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          throw new Error(err.detail || `HTTP ${res.status}`);
+        if (!res || !res.ok) {
+          if (res && res.status >= 500 && !lastErrBody.detail) {
+            throw new Error('Trợ lý đang khởi động lại, bạn gửi lại tin nhắn sau vài giây nhé.');
+          }
+          throw new Error(lastErrBody.detail || `HTTP ${res?.status ?? 'mạng'}`);
         }
 
         const data = await res.json();
@@ -554,7 +576,7 @@ export default function AIAgentChatBubble() {
           {
             id: (Date.now() + 2).toString(),
             role: 'error',
-            text: `⚠️ Lỗi kết nối AI: ${err.message}`,
+            text: `⚠️ ${err.message}`,
             ts: Date.now(),
           },
         ]);
