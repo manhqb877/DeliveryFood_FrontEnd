@@ -247,9 +247,27 @@ export function ShopShippersPage() {
   );
 }
 
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const toDayKey = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const fmtDayLabel = (key: string) => {
+  const [y, m, d] = key.split('-');
+  return `${d}/${m}/${y}`;
+};
+const daysAgoKey = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return toDayKey(d);
+};
+
+type RangePreset = 'today' | '7d' | '30d' | 'all' | 'custom';
+
 function ShipperRemittancesList({ shopId, shipperId }: { shopId: number, shipperId: number }) {
   const [remittances, setRemittances] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [preset, setPreset] = useState<RangePreset>('7d');
+  const [fromDay, setFromDay] = useState<string>(() => daysAgoKey(6));
+  const [toDay, setToDay] = useState<string>(() => toDayKey(new Date()));
+  const [statusFilter, setStatusFilter] = useState<'all' | 'PENDING' | 'DONE'>('all');
 
   useEffect(() => {
     setLoading(true);
@@ -261,10 +279,112 @@ function ShipperRemittancesList({ shopId, shipperId }: { shopId: number, shipper
     });
   }, [shopId, shipperId]);
 
+  const applyPreset = (p: RangePreset) => {
+    setPreset(p);
+    const today = toDayKey(new Date());
+    if (p === 'today') { setFromDay(today); setToDay(today); }
+    else if (p === '7d') { setFromDay(daysAgoKey(6)); setToDay(today); }
+    else if (p === '30d') { setFromDay(daysAgoKey(29)); setToDay(today); }
+    else if (p === 'all') { setFromDay(''); setToDay(''); }
+  };
+
+  const amountOf = (r: any) => {
+    const isMulti = r.isMultiShop || r.shop2Id != null;
+    const v = isMulti
+      ? (r.shop2Id === shopId ? (r.shop2Amount || Math.round(r.amount / 2)) : (r.shop1Amount || Math.round(r.amount / 2)))
+      : (r.shop1Amount || r.amount);
+    return Number(v || 0);
+  };
+
+  const visible = remittances
+    .map(r => ({ ...r, _day: r.createdAt ? toDayKey(new Date(r.createdAt)) : '' }))
+    .filter(r => (!fromDay || r._day >= fromDay) && (!toDay || r._day <= toDay))
+    .filter(r => statusFilter === 'all' || (statusFilter === 'PENDING' ? r.status === 'PENDING' : r.status !== 'PENDING'))
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+  const groups: { day: string; rows: any[]; total: number; pending: number; done: number }[] = [];
+  for (const r of visible) {
+    let g = groups[groups.length - 1];
+    if (!g || g.day !== r._day) { g = { day: r._day, rows: [], total: 0, pending: 0, done: 0 }; groups.push(g); }
+    const a = amountOf(r);
+    g.rows.push(r);
+    g.total += a;
+    if (r.status === 'PENDING') g.pending += a; else g.done += a;
+  }
+  const sum = groups.reduce((acc, g) => ({ total: acc.total + g.total, pending: acc.pending + g.pending, done: acc.done + g.done }),
+    { total: 0, pending: 0, done: 0 });
+  const money = (n: number) => `${Math.round(n).toLocaleString('vi-VN')}đ`;
+
   if (loading) return <div className="p-4 text-center text-slate-500">Đang tải dữ liệu...</div>;
   if (remittances.length === 0) return <div className="p-4 text-center text-slate-500">Shipper này chưa có khoản nợ COD nào.</div>;
 
+  const presetBtn = (p: RangePreset, label: string) => (
+    <button
+      key={p}
+      onClick={() => applyPreset(p)}
+      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${preset === p
+        ? 'bg-blue-600 text-white border-blue-600'
+        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
+    >
+      {label}
+    </button>
+  );
+
   return (
+    <div>
+      {/* Bộ lọc theo ngày */}
+      <div className="p-4 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center gap-2">
+        {presetBtn('today', 'Hôm nay')}
+        {presetBtn('7d', '7 ngày')}
+        {presetBtn('30d', '30 ngày')}
+        {presetBtn('all', 'Tất cả')}
+        <div className="flex items-center gap-1.5 ml-1">
+          <input
+            type="date"
+            value={fromDay}
+            max={toDay || undefined}
+            onChange={e => { setPreset('custom'); setFromDay(e.target.value); }}
+            className="px-2 py-1 border border-slate-200 rounded-lg text-xs text-slate-700 bg-white"
+          />
+          <span className="text-slate-400 text-xs">→</span>
+          <input
+            type="date"
+            value={toDay}
+            min={fromDay || undefined}
+            onChange={e => { setPreset('custom'); setToDay(e.target.value); }}
+            className="px-2 py-1 border border-slate-200 rounded-lg text-xs text-slate-700 bg-white"
+          />
+        </div>
+        <select
+          value={statusFilter}
+          onChange={e => setStatusFilter(e.target.value as any)}
+          className="ml-auto px-2 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-700 bg-white"
+        >
+          <option value="all">Mọi trạng thái</option>
+          <option value="PENDING">Chưa nộp</option>
+          <option value="DONE">Đã nộp</option>
+        </select>
+      </div>
+
+      {/* Tổng trong khoảng đã chọn */}
+      <div className="grid grid-cols-3 gap-3 p-4 border-b border-slate-200">
+        <div className="rounded-lg bg-slate-50 p-3">
+          <div className="text-xs text-slate-500">Tổng COD ({visible.length} đơn)</div>
+          <div className="text-lg font-bold text-slate-800">{money(sum.total)}</div>
+        </div>
+        <div className="rounded-lg bg-emerald-50 p-3">
+          <div className="text-xs text-emerald-700">Đã nộp</div>
+          <div className="text-lg font-bold text-emerald-700">{money(sum.done)}</div>
+        </div>
+        <div className="rounded-lg bg-amber-50 p-3">
+          <div className="text-xs text-amber-700">Chưa nộp</div>
+          <div className="text-lg font-bold text-amber-700">{money(sum.pending)}</div>
+        </div>
+      </div>
+
+      {visible.length === 0 ? (
+        <div className="p-6 text-center text-slate-500">Không có khoản COD nào trong khoảng ngày đã chọn.</div>
+      ) : (
     <table className="w-full text-left text-sm text-slate-600">
       <thead className="bg-slate-50 border-b border-slate-200">
         <tr>
@@ -275,12 +395,22 @@ function ShipperRemittancesList({ shopId, shipperId }: { shopId: number, shipper
           <th className="p-4 font-semibold text-slate-700">Thao tác</th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-slate-100">
-        {remittances.map(r => {
+      {groups.map(g => (
+      <tbody key={g.day || 'unknown'} className="divide-y divide-slate-100">
+        <tr className="bg-blue-50/60">
+          <td colSpan={5} className="px-4 py-2 text-xs">
+            <span className="font-bold text-slate-800">{g.day ? fmtDayLabel(g.day) : 'Không rõ ngày'}</span>
+            <span className="text-slate-500"> · {g.rows.length} đơn · Tổng </span>
+            <span className="font-semibold text-slate-800">{money(g.total)}</span>
+            <span className="text-slate-500"> · Đã nộp </span>
+            <span className="font-semibold text-emerald-700">{money(g.done)}</span>
+            <span className="text-slate-500"> · Chưa nộp </span>
+            <span className="font-semibold text-amber-700">{money(g.pending)}</span>
+          </td>
+        </tr>
+        {g.rows.map(r => {
           const isMulti = r.isMultiShop || r.shop2Id != null;
-          const displayAmount = isMulti
-            ? (r.shop2Id === shopId ? (r.shop2Amount || Math.round(r.amount / 2)) : (r.shop1Amount || Math.round(r.amount / 2)))
-            : (r.shop1Amount || r.amount);
+          const displayAmount = amountOf(r);
           return (
             <tr key={r.id} className="hover:bg-slate-50 transition-colors">
               <td className="p-4 font-medium text-slate-800">
@@ -326,7 +456,10 @@ function ShipperRemittancesList({ shopId, shipperId }: { shopId: number, shipper
         );
       })}
       </tbody>
+      ))}
     </table>
+      )}
+    </div>
   );
 }
 
